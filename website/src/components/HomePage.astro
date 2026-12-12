@@ -1,0 +1,353 @@
+---
+import { getCollection } from "astro:content";
+import RealDeviceShowcase from "./RealDeviceShowcase.astro";
+import DocsLayout from "../layouts/DocsLayout.astro";
+import { highlightCode } from "../lib/demo";
+import { DEFAULT_LANG, inlineCode, langPrefix, splitDocId, type Lang } from "../lib/i18n";
+
+export interface Props {
+  /** Language of the landing page. */
+  lang?: Lang;
+}
+
+const { lang = DEFAULT_LANG } = Astro.props;
+
+const base = import.meta.env.BASE_URL.endsWith("/")
+  ? import.meta.env.BASE_URL
+  : `${import.meta.env.BASE_URL}/`;
+const prefix = langPrefix(lang);
+
+const REPO_URL = "https://github.com/brynnjustherenow/nsh-perform";
+
+const companionComponents = (await getCollection("docs"))
+  .filter((doc) => {
+    const { lang: docLang, slug } = splitDocId(doc.id);
+    return docLang === lang && slug.startsWith("components/") && slug !== "components/live-activity";
+  })
+  .sort((a, b) => a.data.order - b.data.order)
+  .map((doc) => ({ slug: splitDocId(doc.id).slug, data: doc.data }));
+
+const copy = {
+  en: {
+    description:
+      "Drive the Dynamic Island by writing TSX components — a Native Shell (NSH) Rust nshm extension library centered on LiveActivity, also including Spinner, UndoToast, and GroupCard.",
+    badge: "Native Shell (NSH) · Rust nshm · LiveActivity & utility components",
+    tagline: "Drive the Dynamic Island by writing TSX components",
+    introBefore: "Centered on ",
+    introMid:
+      ": orchestrate the iOS Dynamic Island, Lock Screen, StandBy, and Android Live Updates directly with familiar NSH TSX / Rust components and Tailwind classes, mounted detached from any page while staying reactive, with a built-in interactive simulator on WASM and desktop; it also distills everyday high-frequency feedback and grouped components built on ",
+    introAfter: ".",
+    recordingLabel: "Offline voice recording",
+    explore: "Explore LiveActivity & the online simulator →",
+    gettingStarted: "Installation & Configuration",
+    spotlightLabel: "Core Capabilities · LiveActivity",
+    spotlightTitle: "Write the layout in declarative TSX; signal changes sync to the Dynamic Island automatically",
+    spotlightLink: "See the full docs & primitives reference →",
+    colon: ": ",
+    highlights: [
+      { title: "Mounted detached from any page", desc: "signals keep driving after page navigation" },
+      { title: "Tailwind translation", desc: "reuses {nsh_core::tailwind} for light/dark adaptive colors" },
+      { title: "Lightweight incremental updates", desc: "values take {update_layout}, zero rebuilds" },
+      { title: "Cross-platform native + simulation", desc: "driven directly on iOS / Android, interactive preview on Web / Desktop" },
+    ],
+    viewDetails: "View details →",
+    companionLabel: "Supplementary Components · Built on nsh-base",
+    companionTitle: "Everyday high-frequency feedback, loading, and grouped list components",
+    companionNote: "All on by default; each can be trimmed individually via Cargo feature",
+    viewPreview: "View the live preview & API →",
+  },
+  "zh-CN": {
+    description:
+      "用写tsx组件的方式驱动灵动岛 —— 以 LiveActivity 为核心的 Native Shell (NSH) Rust nshm 扩展库，同时包含 Spinner、UndoToast 与 GroupCard。",
+    badge: "Native Shell (NSH) · Rust nshm · LiveActivity & 实用组件",
+    tagline: "用写tsx组件的方式驱动灵动岛",
+    introBefore: "以 ",
+    introMid:
+      " 为项目重心：直接用熟悉的 NSH TSX / Rust 组件与 Tailwind 类名编排 iOS 灵动岛、锁屏、StandBy 与 Android 实时通知，脱离页面挂载保持响应式，WASM 与桌面端内置交互模拟器；同时沉淀基于 ",
+    introAfter: " 的日常高频反馈与分组组件。",
+    recordingLabel: "离线语音录音",
+    explore: "探索 LiveActivity 与在线模拟 →",
+    gettingStarted: "安装与配置",
+    spotlightLabel: "核心能力 · LiveActivity",
+    spotlightTitle: "声明式 TSX 写完布局，信号变动自动同步灵动岛",
+    spotlightLink: "查看完整文档与原语说明 →",
+    colon: "：",
+    highlights: [
+      { title: "脱离页面挂载", desc: "切换页面后信号仍持续驱动" },
+      { title: "Tailwind 翻译", desc: "复用 {nsh_core::tailwind} 自适应浅/深色" },
+      { title: "轻量增量更新", desc: "数值走 {update_layout}，零重建" },
+      { title: "跨端原生 + 模拟", desc: "iOS / Android 直驱，Web / Desktop 可交互预览" },
+    ],
+    viewDetails: "查看详情 →",
+    companionLabel: "补充组件 · 基于 nsh-base",
+    companionTitle: "日常高频的反馈、加载与分组列表组件",
+    companionNote: "默认全部开启，支持按 Cargo feature 单独裁剪",
+    viewPreview: "查看实时预览与 API →",
+  },
+}[lang];
+
+const heroSnippet = `import { signal } from "nsh";
+import {
+  startLiveActivity, LiveLockScreen, LiveIsland,
+  LiveCompactLeading, LiveCompactTrailing, LiveMinimal,
+  LiveExpandedBottom, LiveRow, LiveSymbol, LiveText, LiveProgress,
+} from "nsh-perform";
+
+const level = signal(0.68);
+
+await startLiveActivity({
+  activityKey: "recording:1",
+  keyline: "green",
+  render: () => (
+    <>
+      <LiveLockScreen>
+        <LiveRow class="gap-3 p-4 items-center">
+          <LiveSymbol name="waveform" variableValue={level()} class="text-green-400" />
+          <LiveText value="${copy.recordingLabel}" class="text-sm font-semibold text-foreground" />
+        </LiveRow>
+      </LiveLockScreen>
+      <LiveIsland>
+        <LiveCompactLeading>
+          <LiveSymbol name="waveform" class="text-green-400 text-sm" />
+        </LiveCompactLeading>
+        <LiveCompactTrailing>
+          <LiveText value="00:18" class="text-xs tabular-nums text-green-400" />
+        </LiveCompactTrailing>
+        <LiveMinimal>
+          <LiveSymbol name="waveform" class="text-green-400 text-sm" />
+        </LiveMinimal>
+        <LiveExpandedBottom>
+          <LiveProgress value={level()} class="accent-green-400 w-full" />
+        </LiveExpandedBottom>
+      </LiveIsland>
+    </>
+  ),
+});`;
+
+const heroCodeHtml = await highlightCode(heroSnippet, "tsx");
+
+const liveDoc = `${base}${prefix}components/live-activity/`;
+const liveActivityGroups = [
+  {
+    label: { en: "Hosting & Preview", "zh-CN": "托管与预览" },
+    items: "LiveActivityHost · LiveActivityPreview · LiveActivity",
+    desc: {
+      en: "A zero-footprint host at the app root for page-detached reactive trees, with a built-in Compact / Minimal / Expanded / Lock Screen interactive simulator.",
+      "zh-CN": "应用根部零像素托管脱离页面的响应式树，内置 Compact / Minimal / Expanded / Lock Screen 交互模拟器。",
+    },
+    anchor: { en: "#1-hosting-preview--container-components", "zh-CN": "#1-托管预览与容器组件" },
+  },
+  {
+    label: { en: "Regions", "zh-CN": "展示区域（Regions）" },
+    items: "LiveLockScreen · LiveIsland · LiveCompact* · LiveMinimal · LiveExpanded* · LiveSmall",
+    desc: {
+      en: "Covers the Lock Screen banner, the Compact / Minimal / Expanded Dynamic Island, and the Small region for Apple Watch / CarPlay.",
+      "zh-CN": "覆盖锁屏横幅、紧凑/极简/展开灵动岛以及 Apple Watch / CarPlay 小尺寸区域。",
+    },
+    anchor: { en: "#2-region-components", "zh-CN": "#2-展示区域组件regions" },
+  },
+  {
+    label: { en: "Layout & Content Primitives", "zh-CN": "布局与内容原语" },
+    items: "LiveRow · LiveCol · LiveZStack · LiveText · LiveSymbol · LiveProgress · LiveGauge · LiveTimer · LivePath · LiveImage",
+    desc: {
+      en: "Write stack layouts, variable SF Symbols icons, system-driven timers, vector SVG, and progress rings with Tailwind classes.",
+      "zh-CN": "用 Tailwind 类名编写栈布局、SF Symbols 可变图标、系统自主计时器、矢量 SVG 与进度环。",
+    },
+    anchor: { en: "#3-layout-primitives", "zh-CN": "#3-布局原语layout-primitives" },
+  },
+  {
+    label: { en: "Interaction & Conditional Rendering", "zh-CN": "交互与条件渲染" },
+    items: "LiveButton · LiveToggle · LiveLink · when / ifStale / ifFullscreen",
+    desc: {
+      en: "Trigger callbacks or deep links directly inside the Lock Screen and Expanded Dynamic Island, and respond declaratively to the stale and StandBy fullscreen states.",
+      "zh-CN": "在锁屏与展开灵动岛内直接触发回调或深链跳转，声明式响应过期态与 StandBy 全屏态。",
+    },
+    anchor: { en: "#5-interactive-primitives", "zh-CN": "#5-交互控制原语interactive-primitives" },
+  },
+].map((group) => ({
+  label: group.label[lang],
+  items: group.items,
+  desc: group.desc[lang],
+  href: `${liveDoc}${group.anchor[lang]}`,
+}));
+---
+
+<DocsLayout
+  title="nsh-perform"
+  description={copy.description}
+  lang={lang}
+  wide
+>
+  <!-- Hero -->
+  <section class="mx-auto max-w-[820px] pb-12 pt-4 text-center">
+    <div class="mb-5 inline-flex items-center gap-2 rounded-full border border-[var(--border)] bg-[var(--bg-subtle)] px-3 py-1 text-xs text-[var(--fg-muted)]">
+      <span class="size-1.5 rounded-full bg-[#22c55e]"></span>
+      <span>{copy.badge}</span>
+    </div>
+
+    <h1 class="m-0 text-4xl font-semibold tracking-tight text-[var(--fg)] sm:text-5xl">
+      nsh-perform
+    </h1>
+
+    <p class="mx-auto mt-3 text-xl font-medium tracking-tight text-[var(--fg)] sm:text-2xl">
+      {copy.tagline}
+    </p>
+
+    <p class="mx-auto mt-4 max-w-[660px] text-[15px] leading-relaxed text-[var(--fg-muted)]">
+      {copy.introBefore}<strong class="font-medium text-[var(--fg)]">LiveActivity</strong>{copy.introMid}
+      <a
+        href="https://github.com/longbridge/nsh"
+        target="_blank"
+        rel="noopener noreferrer"
+        class="font-medium text-[var(--fg)] underline decoration-[var(--border-strong)] underline-offset-4 hover:text-[var(--accent)]"
+      >
+        nsh-base
+      </a>
+      {copy.introAfter}
+    </p>
+
+    <div class="mt-7 flex flex-wrap items-center justify-center gap-3">
+      <a
+        href={liveDoc}
+        class="inline-flex h-10 items-center rounded-lg bg-[var(--fg)] px-5 text-sm font-medium text-[var(--bg)] no-underline transition-opacity hover:opacity-90"
+      >
+        {copy.explore}
+      </a>
+      <a
+        href={`${base}${prefix}getting-started/`}
+        class="inline-flex h-10 items-center rounded-lg border border-[var(--border)] bg-[var(--bg)] px-5 text-sm font-medium text-[var(--fg)] no-underline transition-colors hover:border-[var(--border-strong)] hover:bg-[var(--bg-muted)]"
+      >
+        {copy.gettingStarted}
+      </a>
+      <a
+        href={REPO_URL}
+        target="_blank"
+        rel="noopener noreferrer"
+        class="inline-flex h-10 items-center gap-2 rounded-lg border border-[var(--border)] bg-[var(--bg)] px-4 text-sm font-medium text-[var(--fg-muted)] no-underline transition-colors hover:border-[var(--border-strong)] hover:bg-[var(--bg-muted)] hover:text-[var(--fg)]"
+      >
+        <svg viewBox="0 0 24 24" width="15" height="15" fill="currentColor" aria-hidden="true">
+          <path d="M12 .5C5.65.5.5 5.65.5 12c0 5.08 3.29 9.39 7.86 10.91.58.11.79-.25.79-.56 0-.28-.01-1.02-.02-2-3.2.7-3.88-1.54-3.88-1.54-.52-1.33-1.28-1.69-1.28-1.69-1.05-.72.08-.7.08-.7 1.16.08 1.77 1.19 1.77 1.19 1.03 1.77 2.71 1.26 3.37.96.1-.75.4-1.26.73-1.55-2.56-.29-5.25-1.28-5.25-5.69 0-1.26.45-2.28 1.19-3.09-.12-.29-.52-1.46.11-3.05 0 0 .97-.31 3.18 1.18a11.1 11.1 0 0 1 5.8 0c2.21-1.49 3.18-1.18 3.18-1.18.63 1.59.23 2.76.11 3.05.74.81 1.19 1.83 1.19 3.09 0 4.42-2.7 5.39-5.27 5.68.42.36.79 1.07.79 2.15 0 1.55-.01 2.8-.01 3.18 0 .31.21.68.8.56A11.51 11.51 0 0 0 23.5 12C23.5 5.65 18.35.5 12 .5Z" />
+        </svg>
+        <span>GitHub</span>
+      </a>
+    </div>
+
+    <div class="mx-auto mt-7 max-w-[580px] rounded-xl border border-[var(--border)] bg-[var(--bg-subtle)] px-4 py-3 text-left font-mono text-xs text-[var(--fg-muted)]">
+      <span class="select-none text-[var(--fg-muted)]">$ </span>
+      <span class="text-[var(--fg)]">nsh add github:brynnjustherenow/nsh-perform --features live-activity</span>
+    </div>
+  </section>
+
+  <!-- Flagship LiveActivity Spotlight: TSX Code + Real-Device iPhone WebP -->
+  <section class="mb-14">
+    <div class="mb-4 flex flex-wrap items-end justify-between gap-3">
+      <div>
+        <div class="text-xs font-semibold tracking-wider text-[var(--accent)] uppercase">
+          {copy.spotlightLabel}
+        </div>
+        <h2 class="m-0 mt-1 text-2xl font-semibold tracking-tight text-[var(--fg)]">
+          {copy.spotlightTitle}
+        </h2>
+      </div>
+      <a
+        href={liveDoc}
+        class="text-sm font-medium text-[var(--accent)] no-underline hover:underline"
+      >
+        {copy.spotlightLink}
+      </a>
+    </div>
+
+    <div class="grid items-stretch gap-5 lg:grid-cols-[1.28fr_0.72fr]">
+      <!-- Code card -->
+      <div class="flex flex-col overflow-hidden rounded-2xl border border-[var(--border)] bg-[var(--bg)]">
+        <div class="flex items-center justify-between border-b border-[var(--border)] bg-[var(--bg-subtle)] px-4 py-2.5 text-xs">
+          <span class="font-mono text-[var(--fg-muted)]">startLiveActivity.tsx</span>
+          <span class="rounded border border-[var(--border)] bg-[var(--bg)] px-2 py-0.5 font-mono text-[11px] text-[var(--fg-muted)]">
+            feature: live-activity
+          </span>
+        </div>
+        <div class="hero-code-panel flex-1 overflow-auto">
+          <Fragment set:html={heroCodeHtml} />
+        </div>
+        <div class="grid gap-2 border-t border-[var(--border)] bg-[var(--bg-subtle)] px-4 py-3 text-xs text-[var(--fg-muted)] sm:grid-cols-2">
+          {copy.highlights.map((item) => (
+            <div><strong class="text-[var(--fg)]">{item.title}</strong>{copy.colon}<Fragment set:html={inlineCode(item.desc, "font-mono")} /></div>
+          ))}
+        </div>
+      </div>
+
+      <!-- Real-device iPhone WebP showcase -->
+      <RealDeviceShowcase variant="hero" lang={lang} />
+    </div>
+
+    <!-- LiveActivity Components & Primitives Quick Map -->
+    <div class="mt-5 grid gap-3.5 sm:grid-cols-2 lg:grid-cols-4">
+      {liveActivityGroups.map((card) => (
+        <a
+          href={card.href}
+          class="group flex flex-col justify-between gap-2.5 rounded-xl border border-[var(--border)] bg-[var(--bg)] p-4 no-underline transition-colors hover:border-[var(--border-strong)] hover:bg-[var(--bg-subtle)]"
+        >
+          <div class="flex flex-col gap-1.5">
+            <h3 class="m-0 text-[14.5px] font-semibold text-[var(--fg)]">
+              {card.label}
+            </h3>
+            <p class="m-0 font-mono text-[11.5px] leading-relaxed text-[var(--accent)]">
+              {card.items}
+            </p>
+            <p class="m-0 text-[12.5px] leading-relaxed text-[var(--fg-muted)]">
+              {card.desc}
+            </p>
+          </div>
+          <div class="text-xs font-medium text-[var(--fg-muted)] group-hover:text-[var(--fg)]">
+            {copy.viewDetails}
+          </div>
+        </a>
+      ))}
+    </div>
+  </section>
+
+  <!-- Companion UI Components -->
+  <section>
+    <div class="mb-4 flex flex-wrap items-end justify-between gap-3 border-t border-[var(--border)] pt-10">
+      <div>
+        <div class="text-xs font-semibold tracking-wider text-[var(--fg-muted)] uppercase">
+          {copy.companionLabel}
+        </div>
+        <h2 class="m-0 mt-1 text-xl font-semibold tracking-tight text-[var(--fg)]">
+          {copy.companionTitle}
+        </h2>
+      </div>
+      <span class="text-xs text-[var(--fg-muted)]">
+        {copy.companionNote}
+      </span>
+    </div>
+
+    <div class="grid gap-4 sm:grid-cols-2">
+      {companionComponents.map((item) => (
+        <a
+          href={`${base}${prefix}${item.slug}/`}
+          class="group flex flex-col justify-between gap-3 rounded-xl border border-[var(--border)] bg-[var(--bg)] p-5 no-underline transition-colors hover:border-[var(--border-strong)] hover:bg-[var(--bg-subtle)]"
+        >
+          <div class="flex flex-col gap-1.5">
+            <div class="flex items-center justify-between gap-2">
+              <h3 class="m-0 text-[16px] font-semibold text-[var(--fg)]">
+                {item.data.title}
+              </h3>
+              {item.data.feature && (
+                <span class="rounded-md border border-[var(--border)] bg-[var(--bg-subtle)] px-1.5 py-0.5 font-mono text-[11px] text-[var(--fg-muted)]">
+                  {item.data.feature}
+                </span>
+              )}
+            </div>
+            <p class="m-0 text-[13.5px] leading-relaxed text-[var(--fg-muted)]">
+              {item.data.description}
+            </p>
+          </div>
+          <div class="text-xs font-medium text-[var(--accent)]">
+            {copy.viewPreview}
+          </div>
+        </a>
+      ))}
+    </div>
+  </section>
+</DocsLayout>

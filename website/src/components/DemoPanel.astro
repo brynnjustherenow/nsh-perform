@@ -1,13 +1,17 @@
 ---
 import { hasPackagedDemo, highlightCode, readExampleSource } from "../lib/demo";
+import { DEFAULT_LANG, UI, type Lang } from "../lib/i18n";
 
 export interface Props {
   name: string;
   defaultDevice?: "mobile" | "desktop";
   rustExample?: string;
+  /** Language of the surrounding page. */
+  lang?: Lang;
 }
 
-const { name, defaultDevice = "desktop", rustExample = "" } = Astro.props;
+const { name, defaultDevice = "desktop", rustExample = "", lang = DEFAULT_LANG } = Astro.props;
+const t = UI[lang];
 
 const base = import.meta.env.BASE_URL.endsWith("/")
   ? import.meta.env.BASE_URL
@@ -29,11 +33,13 @@ const initialUrl = `${playBase}?idiom=${initialIdiom}`;
   data-play-base={playBase}
   data-view="preview"
   data-device={defaultDevice}
+  data-label-copy={t.demoCopy}
+  data-label-copied={t.demoCopied}
 >
   <figcaption class="demo-bar">
     <div class="demo-bar-group">
       <!-- Preview / TSX / Rust TabList -->
-      <div class="seg" role="tablist" aria-label="视图切换">
+      <div class="seg" role="tablist" aria-label={t.demoViewTabs}>
         <button
           type="button"
           class="seg-btn"
@@ -41,7 +47,7 @@ const initialUrl = `${playBase}?idiom=${initialIdiom}`;
           aria-selected="true"
           data-tab="preview"
         >
-          预览
+          {t.demoPreview}
         </button>
         <button
           type="button"
@@ -50,7 +56,7 @@ const initialUrl = `${playBase}?idiom=${initialIdiom}`;
           aria-selected="false"
           data-tab="tsx"
         >
-          TSX 源码
+          {t.demoTsxSource}
         </button>
         {rustExample && (
           <button
@@ -66,7 +72,7 @@ const initialUrl = `${playBase}?idiom=${initialIdiom}`;
       </div>
 
       <!-- Mobile / Desktop Switcher -->
-      <div class="seg" role="radiogroup" aria-label="设备形态" data-device-group>
+      <div class="seg" role="radiogroup" aria-label={t.demoDevice} data-device-group>
         <button
           type="button"
           class="seg-btn"
@@ -78,7 +84,7 @@ const initialUrl = `${playBase}?idiom=${initialIdiom}`;
             <rect width="14" height="20" x="5" y="2" rx="2" ry="2" />
             <path d="M12 18h.01" />
           </svg>
-          <span>手机</span>
+          <span>{t.demoMobile}</span>
         </button>
         <button
           type="button"
@@ -92,7 +98,7 @@ const initialUrl = `${playBase}?idiom=${initialIdiom}`;
             <line x1="8" x2="16" y1="21" y2="21" />
             <line x1="12" x2="12" y1="17" y2="21" />
           </svg>
-          <span>桌面</span>
+          <span>{t.demoDesktop}</span>
         </button>
       </div>
     </div>
@@ -103,12 +109,12 @@ const initialUrl = `${playBase}?idiom=${initialIdiom}`;
         href={`https://github.com/brynnjustherenow/nsh-perform/blob/main/examples/${name}/App.tsx`}
         target="_blank"
         rel="noopener noreferrer"
-        title="在 GitHub 查看示例源码"
+        title={t.demoViewSource}
       >
         examples/{name}/App.tsx
       </a>
-      <button type="button" class="demo-icon-btn" data-copy-btn title="复制当前源码">
-        <span data-copy-label>复制</span>
+      <button type="button" class="demo-icon-btn" data-copy-btn title={t.demoCopyTitle}>
+        <span data-copy-label>{t.demoCopy}</span>
       </button>
       {hasPlayer && (
         <a
@@ -117,9 +123,9 @@ const initialUrl = `${playBase}?idiom=${initialIdiom}`;
           href={initialUrl}
           target="_blank"
           rel="noopener noreferrer"
-          title="在新标签页打开独立 WebAssembly 示例"
+          title={t.demoOpenTitle}
         >
-          <span>打开 ↗</span>
+          <span>{t.demoOpen}</span>
         </a>
       )}
     </div>
@@ -150,7 +156,7 @@ const initialUrl = `${playBase}?idiom=${initialIdiom}`;
       </div>
     ) : (
       <div class="py-12 text-center text-sm text-[var(--fg-muted)]">
-        未找到独立 WebAssembly 示例构建，请先运行 <code>bun run build:play</code>。
+        {t.demoMissing} <code>bun run build:play</code>{t.demoMissingEnd}
       </div>
     )}
   </div>
@@ -224,6 +230,7 @@ const initialUrl = `${playBase}?idiom=${initialIdiom}`;
       const copyBtn = card.querySelector<HTMLButtonElement>("[data-copy-btn]");
       const copyLabel = card.querySelector<HTMLElement>("[data-copy-label]");
       copyBtn?.addEventListener("click", async () => {
+        const { labelCopy = "", labelCopied = "" } = card.dataset;
         const view = card.dataset.view;
         const raw =
           view === "rust"
@@ -233,8 +240,8 @@ const initialUrl = `${playBase}?idiom=${initialIdiom}`;
         try {
           await navigator.clipboard.writeText(raw);
           if (copyLabel) {
-            copyLabel.textContent = "已复制";
-            setTimeout(() => (copyLabel.textContent = "复制"), 1500);
+            copyLabel.textContent = labelCopied;
+            setTimeout(() => (copyLabel.textContent = labelCopy), 1500);
           }
         } catch {}
       });

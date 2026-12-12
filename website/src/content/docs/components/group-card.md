@@ -1,6 +1,6 @@
 ---
 title: GroupCard
-description: iOS / macOS 风格分组列表容器与标准行组件，自动在行间插入 1pt 分隔线而无需手动传递 isLast。
+description: An iOS / macOS-style grouped list container with standard row components, automatically inserting 1pt dividers between rows without manually passing isLast.
 group: layout
 order: 40
 feature: group-card
@@ -12,52 +12,52 @@ rustExample: |
 
   pub fn settings_section(language: Signal<SharedString>) -> impl IntoElement {
       group_card()
-          .title("常规")
-          .footer("更改语言后立即生效。")
+          .title("General")
+          .footer("Changes take effect immediately after switching the language.")
           .divider_inset(16.0)
           .child(
               group_card_row()
-                  .title("界面语言")
+                  .title("Interface Language")
                   .value(move || Some(language.get()))
                   .chevron(true)
                   .on_press(move || log::info!("open language picker")),
           )
           .child(
               group_card_row()
-                  .title("简体中文")
-                  .selected(move || Some(language.get() == "简体中文"))
-                  .on_press(move || language.set("简体中文".into())),
+                  .title("Simplified Chinese")
+                  .selected(move || Some(language.get() == "Simplified Chinese"))
+                  .on_press(move || language.set("Simplified Chinese".into())),
           )
   }
 ---
 
-`GroupCard` 将同组多个子行视觉合并成一张带圆角边框的整体卡片，利用 NSH 原生 `children_each` 在每对相邻行之间自动绘制 1pt 细分隔线，**最后一行自动省略**——无论是静态 `<GroupCardRow>` 还是动态 `<Each>` 列表（包括 `SwipeRow` / `ContextMenu`），都不再需要手传 `isLast`。
+`GroupCard` visually merges the child rows of one group into a single rounded, bordered card and uses the native NSH `children_each` to automatically draw a 1pt divider between each pair of adjacent rows, **omitted automatically after the last row** — whether the children are static `<GroupCardRow>`s or a dynamic `<Each>` list (including `SwipeRow` / `ContextMenu`), there is no longer any need to pass `isLast` by hand.
 
 ## `GroupCard` Props
 
-| 属性 | 类型 | 默认值 | 说明 |
+| Prop | Type | Default | Description |
 | --- | --- | --- | --- |
-| `title` | `string \| null` | `undefined` | 卡片上方分组标题（带 `role="header"` 语义）。 |
-| `footer` | `string \| null` | `undefined` | 卡片下方说明文案。 |
-| `header` | `JSX.Element \| null` | `undefined` | 自定义顶部槽位（提供时替代 `title`，适合「标题 + 右侧操作按钮」场景）。 |
-| `dividers` | `boolean` | `true` | 是否自动在相邻子行之间插入 1pt 分隔线。 |
-| `dividerInset` | `number` | `0` | 分隔线左侧缩进（pt），配合 `leading` 图标可设 `52`～`56` 对齐正文左缘。 |
-| `cardClass` / `cardStyle` | `string` / `ViewStyle` | `undefined` | 覆写圆角卡片容器样式。 |
-| `titleClass` / `footerClass` / `dividerClass` | `string \| null` | `undefined` | 覆写标题、脚注与分隔线样式（均有对应 `*Style`）。 |
-| `children` | `JSX.Element` | `undefined` | 任意子行或 `<Each>` 动态列表。 |
+| `title` | `string \| null` | `undefined` | Group title above the card (with `role="header"` semantics). |
+| `footer` | `string \| null` | `undefined` | Caption below the card. |
+| `header` | `JSX.Element \| null` | `undefined` | Custom top slot (replaces `title` when provided; suited to "title + right-side action button" layouts). |
+| `dividers` | `boolean` | `true` | Whether to automatically insert 1pt dividers between adjacent child rows. |
+| `dividerInset` | `number` | `0` | Leading inset of the dividers (pt); set `52`–`56` to align with the left edge of the body text when using a `leading` icon. |
+| `cardClass` / `cardStyle` | `string` / `ViewStyle` | `undefined` | Overrides the styles of the rounded card container. |
+| `titleClass` / `footerClass` / `dividerClass` | `string \| null` | `undefined` | Overrides the title, footer, and divider styles (each has a matching `*Style`). |
+| `children` | `JSX.Element` | `undefined` | Any child rows or a dynamic `<Each>` list. |
 
 ## `GroupCardRow` Props
 
-| 属性 | 类型 | 默认值 | 说明 |
+| Prop | Type | Default | Description |
 | --- | --- | --- | --- |
-| `title` | `string` | 必填 | 行主标题。 |
-| `subtitle` | `string \| null` | `undefined` | 标题下方的副标题说明。 |
-| `value` | `string \| null` | `undefined` | 右侧静音色摘要值（如当前语言、时长）。 |
-| `leading` | `JSX.Element \| null` | `undefined` | 左侧槽位（图标胶囊、头像等）。 |
-| `trailing` | `JSX.Element \| null` | `undefined` | 右侧自定义槽位（如 `Switch`、徽章）。 |
-| `chevron` | `boolean` | `false` | 右侧绘制矢量 `›` 披露箭头，并自动让整行可点击。 |
-| `selected` | `boolean \| null` | `undefined` | 单选行选中态：读屏播报 `selected`，未传 `trailing` 时自动绘制主题色 `✓` 勾选图标并自动可点击。 |
-| `pressable` | `boolean \| null` | 自动推断 | 显式控制整行是否为可点击按钮；省略时在 `chevron` 或 `selected` 存在时自动开启，放 `Switch` 的行默认不劫持点击。 |
-| `destructive` | `boolean` | `false` | 以 `theme().destructive` 强调危险操作文案。 |
-| `disabled` | `boolean` | `false` | 禁用点击并降低透明度。 |
-| `onPress` | `() => void` | `undefined` | 点击或键盘激活回调。 |
+| `title` | `string` | Required | Primary title of the row. |
+| `subtitle` | `string \| null` | `undefined` | Secondary description under the title. |
+| `value` | `string \| null` | `undefined` | Muted-colored summary value on the right (such as the current language or duration). |
+| `leading` | `JSX.Element \| null` | `undefined` | Leading slot (icon pill, avatar, etc.). |
+| `trailing` | `JSX.Element \| null` | `undefined` | Custom trailing slot (such as a `Switch` or badge). |
+| `chevron` | `boolean` | `false` | Draws a vector `›` disclosure chevron on the right and automatically makes the whole row pressable. |
+| `selected` | `boolean \| null` | `undefined` | Selected state for single-select rows: announces `selected` to screen readers, and when no `trailing` is passed, automatically draws a theme-colored `✓` checkmark and makes the row pressable. |
+| `pressable` | `boolean \| null` | Inferred automatically | Explicitly controls whether the whole row is a pressable button; when omitted, it turns on automatically if `chevron` or `selected` is present, and rows holding a `Switch` do not steal taps by default. |
+| `destructive` | `boolean` | `false` | Emphasizes destructive-action text with `theme().destructive`. |
+| `disabled` | `boolean` | `false` | Disables presses and lowers the opacity. |
+| `onPress` | `() => void` | `undefined` | Callback on click or keyboard activation. |

@@ -1,7 +1,7 @@
 ---
 title: LiveActivity
-subtitle: 用写tsx组件的方式驱动灵动岛
-description: 使用 NSH 声明式组件与 Tailwind 类名编写 iOS 灵动岛、锁屏、StandBy 与 Android 实时活动，脱离页面挂载保持响应式，WASM 与桌面端自动走内置交互模拟器。
+subtitle: Drive the Dynamic Island by writing TSX components
+description: Write the iOS Dynamic Island, Lock Screen, StandBy, and Android Live Updates with NSH declarative components and Tailwind classes, mounted detached from any page while staying reactive; WASM and desktop automatically use the built-in interactive simulator.
 group: live-activity
 order: 5
 feature: live-activity
@@ -17,11 +17,11 @@ rustExample: |
       live_spacer, live_symbol, live_text, start_live_activity,
   };
 
-  // 1. 在应用根部挂载一次（零像素占位，不随页面跳转卸载）
+  // 1. Mount once at the app root (zero visual footprint, never unmounted on page navigation)
   // live_activity_host()
 
-  // 2. 在任意 store / 后台服务中启动脱离页面的 Live Activity
-  let status = signal(SharedString::from("正在录音"));
+  // 2. Start a Live Activity detached from any page from any store / background service
+  let status = signal(SharedString::from("Recording"));
   let elapsed = signal(SharedString::from("00:18"));
   let level = signal(0.65_f64);
 
@@ -47,8 +47,8 @@ rustExample: |
                               live_button()
                                   .action_id("stop")
                                   .class("rounded-full bg-destructive px-3 py-1.5")
-                                  .on_press(|| { /* 停止录音 */ })
-                                  .child(live_text().value("停止").class("text-xs font-semibold text-white")),
+                                  .on_press(|| { /* stop recording */ })
+                                  .child(live_text().value("Stop").class("text-xs font-semibold text-white")),
                           ),
                   ),
               )
@@ -64,111 +64,111 @@ rustExample: |
       },
   );
 
-  // 结束并自动释放脱离页面的响应式 root
+  // End, automatically disposing the reactive root detached from any page
   handle.end(Some(LiveEndPolicy::Immediate));
 ---
 
-## 为什么采用"脱离页面"的函数式写法？
+## Why a "detached" functional authoring style?
 
-灵动岛（iOS Dynamic Island）与实时活动（Lock Screen / StandBy / Android Live Updates）的生命周期属于**任务本身**（录音、外送、计时器、转写、上传），而不是某一个 `<Page>`。
+The lifecycle of the iOS Dynamic Island and Live Activities (Lock Screen / StandBy / Android Live Updates) belongs to **the task itself** (recording, delivery, timers, transcription, upload), not to any single `<Page>`.
 
-开启 Cargo feature `live-activity` 后，所有组件与命令式函数直接从 `"nsh-perform"` 导出（均以 `Live*` 命名，与 `nsh` 的 `View` / `Text` / `Button` 零重名冲突）：
+Once the `live-activity` Cargo feature is enabled, all components and imperative functions are exported directly from `"nsh-perform"` (all named `Live*`, with zero naming collisions with `nsh`'s `View` / `Text` / `Button`):
 
-1. 在应用根部挂载一次 `<LiveActivityHost />`（或在开发与网页预览中直接挂载已自动内嵌 Host 的 `<LiveActivityPreview />`）；
-2. 在任意业务 store、事件回调或后台任务中调用 **`startLiveActivity({ activityKey, render: () => ... })`**；
-3. `render` 返回的组件树**不挂载到任何页面视图中**，但由 NSH 独立的响应式 root 托管——内部的 `signal`、`computed`、`effect` 在页面切换后依然持续响应；
-4. 仅数值或文案变更时自动走轻量级 `update_layout`（支持 `contentTransition="numericText"` 滚动数字），仅当节点结构变动时自动热切换 `replace_layout`，调用 `handle.end()` 后自动销毁响应式 root。
+1. Mount `<LiveActivityHost />` once at the app root (or mount `<LiveActivityPreview />`, which automatically embeds the Host, directly in development and web previews);
+2. Call **`startLiveActivity({ activityKey, render: () => ... })`** from any business store, event callback, or background task;
+3. The component tree returned by `render` is **never mounted into any page view**, but is hosted by an isolated NSH reactive root — the `signal`, `computed`, and `effect` inside keep reacting after page navigation;
+4. Value or text-only changes automatically take the lightweight `update_layout` path (supporting rolling digits via `contentTransition="numericText"`), `replace_layout` is hot-switched automatically only when the node structure changes, and the reactive root is disposed automatically after `handle.end()` is called.
 
-## 组件与原语介绍
+## Components & Primitives
 
-`live-activity` 提供一套与 ActivityKit Contract v2 一一对应的声明式 TSX / Rust 组件体系，按职责分为 **托管与容器**、**展示区域（Regions）**、**布局原语**、**内容与指标原语**、**交互控制原语** 五大类，并共享一套条件渲染、过渡动画与无障碍属性。
+`live-activity` provides a declarative TSX / Rust component system that maps one-to-one onto the ActivityKit Contract v2, divided by responsibility into five categories — **hosting & containers**, **regions**, **layout primitives**, **content & indicator primitives**, and **interactive primitives** — all sharing one set of conditional rendering, transitions, and accessibility attributes.
 
-### 1. 托管、预览与容器组件
+### 1. Hosting, Preview & Container Components
 
-| 组件 | 定位 | 核心属性与行为 |
+| Component | Role | Core props & behavior |
 | --- | --- | --- |
-| `LiveActivityHost` | 应用根部零像素托管器 | 无 props。挂载在应用根部（如与 `<UndoToaster />` 同级），零宽高且不拦截事件，专门运行 `startLiveActivity` 注册的脱离页面响应式子树，跨路由不卸载。 |
-| `LiveActivityPreview` | 内置交互模拟器 | `activityKey?`、`mode`（`"compact" \| "minimal" \| "expanded" \| "lockScreen"`，默认 `"compact"`）、`showControls`（默认 `true`）、`embedHost`（默认 `true`，未挂载外部 Host 时自动内嵌）。支持切换全部形态、模拟 `Stale` / `StandBy`、直接点击按钮/开关回传回调及检视实时 JSON。 |
-| `LiveActivity` | 可选的内联声明式容器 | 将活动生命周期直接绑定到当前组件的挂载/卸载。支持 `activityKey`、`active`（默认 `true`）、`background`、`keyline`、`url`、`endPolicy`、`fallback`、`staleAt`、`relevance`、`pushToken`、`transient`、`androidVisibility`、`simulator`，以及 `onStateChange` / `onAction` / `onError` / `onPushToken` 事件。 |
+| `LiveActivityHost` | Zero-footprint host at the app root | No props. Mounted at the app root (e.g. beside `<UndoToaster />`), with zero width/height and no event interception, dedicated to running the page-detached reactive subtrees registered by `startLiveActivity`, never unmounted across routes. |
+| `LiveActivityPreview` | Built-in interactive simulator | `activityKey?`, `mode` (`"compact" \| "minimal" \| "expanded" \| "lockScreen"`, default `"compact"`), `showControls` (default `true`), `embedHost` (default `true`, automatically embedded when no external Host is mounted). Supports switching between every presentation, simulating `Stale` / `StandBy`, tapping buttons/toggles directly to deliver callbacks, and inspecting the live JSON. |
+| `LiveActivity` | Optional inline declarative container | Binds the activity lifecycle directly to the current component's mount/unmount. Supports `activityKey`, `active` (default `true`), `background`, `keyline`, `url`, `endPolicy`, `fallback`, `staleAt`, `relevance`, `pushToken`, `transient`, `androidVisibility`, `simulator`, plus the `onStateChange` / `onAction` / `onError` / `onPushToken` events. |
 
-### 2. 展示区域组件（Regions）
+### 2. Region Components
 
-iOS ActivityKit 将同一个实时活动拆分为多个平台展示槽位，在 `render` 中直接组合对应区域组件即可：
+iOS ActivityKit splits a single Live Activity into multiple platform presentation slots; compose the corresponding region components directly inside `render`:
 
-| 区域组件 | 展示位置 | 约束与说明 |
+| Region component | Displayed at | Constraints & notes |
 | --- | --- | --- |
-| `LiveLockScreen` | 锁屏横幅 / 通知中心 / Android 实时通知 | **必填区域**，每个 Live Activity 必须包含一个 `LiveLockScreen`。 |
-| `LiveIsland` | 灵动岛总容器 | 包裹下方 7 个灵动岛子区域，并可配置岛级参数：`expandedMargin`、`compactLeadingMargin`、`compactTrailingMargin`、`minimalMargin`（0–64 pt）、`leadingPriority` / `trailingPriority` / `centerPriority` / `bottomPriority`（0–100）、`leadingBelowIfTooWide`、`trailingBelowIfTooWide`。 |
-| `LiveCompactLeading` | 紧凑态灵动岛左侧 | 单活动时的胶囊左半侧，**最多 3 个节点**，不可放交互控件。 |
-| `LiveCompactTrailing` | 紧凑态灵动岛右侧 | 单活动时的胶囊右半侧，**最多 3 个节点**，不可放交互控件。 |
-| `LiveMinimal` | 极简态圆形徽章 | 多活动共存时的独立圆点区域，**最多 3 个节点**，不可放交互控件。 |
-| `LiveExpandedLeading` | 展开态灵动岛左侧 | 长按灵动岛展开后的左区，最多 12 个节点，支持交互控件。 |
-| `LiveExpandedTrailing` | 展开态灵动岛右侧 | 长按灵动岛展开后的右区，最多 12 个节点，支持交互控件。 |
-| `LiveExpandedCenter` | 展开态灵动岛中央 | 摄像头正下方的居中标题区，最多 12 个节点。 |
-| `LiveExpandedBottom` | 展开态灵动岛底部 | 展开态底部通栏区（常放进度条、操作按钮栏），最多 12 个节点，支持交互控件。 |
-| `LiveSmall` | 小尺寸活动家族 | 可选。面向 Apple Watch Smart Stack（iOS 18+）与 CarPlay（iOS 26+）。 |
+| `LiveLockScreen` | Lock Screen banner / Notification Center / Android Live Updates | **Required region**; every Live Activity must contain one `LiveLockScreen`. |
+| `LiveIsland` | Overall Dynamic Island container | Wraps the 7 Dynamic Island sub-regions below, and configures island-level options: `expandedMargin`, `compactLeadingMargin`, `compactTrailingMargin`, `minimalMargin` (0–64 pt), `leadingPriority` / `trailingPriority` / `centerPriority` / `bottomPriority` (0–100), `leadingBelowIfTooWide`, `trailingBelowIfTooWide`. |
+| `LiveCompactLeading` | Leading side of the Compact Dynamic Island | Left half of the pill when a single activity is active, **max 3 nodes**, no interactive controls. |
+| `LiveCompactTrailing` | Trailing side of the Compact Dynamic Island | Right half of the pill when a single activity is active, **max 3 nodes**, no interactive controls. |
+| `LiveMinimal` | Minimal circular badge | Standalone dot region when multiple activities coexist, **max 3 nodes**, no interactive controls. |
+| `LiveExpandedLeading` | Leading side of the Expanded Dynamic Island | Left region after long-pressing the Dynamic Island to expand, max 12 nodes, supports interactive controls. |
+| `LiveExpandedTrailing` | Trailing side of the Expanded Dynamic Island | Right region after long-pressing the Dynamic Island to expand, max 12 nodes, supports interactive controls. |
+| `LiveExpandedCenter` | Center of the Expanded Dynamic Island | Centered title region directly below the camera, max 12 nodes. |
+| `LiveExpandedBottom` | Bottom of the Expanded Dynamic Island | Full-width bottom region in the expanded state (usually holding progress bars and action button rows), max 12 nodes, supports interactive controls. |
+| `LiveSmall` | Small activity family | Optional. For Apple Watch Smart Stack (iOS 18+) and CarPlay (iOS 26+). |
 
-### 3. 布局原语（Layout Primitives）
+### 3. Layout Primitives
 
-| 原语 | 对应 SwiftUI | 核心属性 | 说明 |
+| Primitive | SwiftUI counterpart | Core props | Description |
 | --- | --- | --- | --- |
-| `LiveRow` | `HStack` | `class`、`spacing`（0–64 pt）、`alignment`（`"top" \| "center" \| "bottom" \| "firstTextBaseline" \| "lastTextBaseline"`）、`background`、`cornerRadius`、`opacity`、`frameAlignment` | 横向排列 1–12 个子节点；支持从 Tailwind `gap-*` 与 `items-*` 自动提取间距和对齐。 |
-| `LiveCol` | `VStack` | `class`、`spacing`（0–64 pt）、`alignment`（`"leading" \| "center" \| "trailing"`）、`background`、`cornerRadius`、`opacity`、`frameAlignment` | 纵向排列 1–12 个子节点；同样支持 Tailwind `gap-*`、`items-*`、`p-*` 等类。 |
-| `LiveZStack` | `ZStack` | `class`、`alignment`（二维 9 宫格，如 `"center"` / `"topLeading"` / `"bottomTrailing"`）、`background`、`cornerRadius`、`opacity` | 图层叠加容器（常用于徽章底盘、圆形图标背景 + SVG Path）。 |
-| `LiveSpacer` | `Spacer` | `minLength`（0–256 pt） | 弹性撑开 `LiveRow` 或 `LiveCol` 内的剩余空间。 |
-| `LiveDivider` | `Divider` | `class` | 发丝级分隔线，支持通过 `class` 调整透明度或色调。 |
+| `LiveRow` | `HStack` | `class`, `spacing` (0–64 pt), `alignment` (`"top" \| "center" \| "bottom" \| "firstTextBaseline" \| "lastTextBaseline"`), `background`, `cornerRadius`, `opacity`, `frameAlignment` | Lays out 1–12 child nodes horizontally; supports extracting spacing and alignment automatically from the Tailwind `gap-*` and `items-*` classes. |
+| `LiveCol` | `VStack` | `class`, `spacing` (0–64 pt), `alignment` (`"leading" \| "center" \| "trailing"`), `background`, `cornerRadius`, `opacity`, `frameAlignment` | Lays out 1–12 child nodes vertically; likewise supports Tailwind `gap-*`, `items-*`, `p-*`, and other classes. |
+| `LiveZStack` | `ZStack` | `class`, `alignment` (two-dimensional 9-grid, e.g. `"center"` / `"topLeading"` / `"bottomTrailing"`), `background`, `cornerRadius`, `opacity` | Layered overlay container (often used for badge bases and circular icon backgrounds + SVG Path). |
+| `LiveSpacer` | `Spacer` | `minLength` (0–256 pt) | Flexibly fills the remaining space inside a `LiveRow` or `LiveCol`. |
+| `LiveDivider` | `Divider` | `class` | Hairline separator; supports adjusting opacity or tint through `class`. |
 
-### 4. 内容与视觉原语（Content & Indicator Primitives）
+### 4. Content & Indicator Primitives
 
-| 原语 | 核心属性 | 说明 |
+| Primitive | Core props | Description |
 | --- | --- | --- |
-| `LiveText` | `value`（必填）、`class`、`font`（系统字阶，如 `"headline"` / `"caption"`，与 `size` 互斥）、`size`（6–96 pt）、`weight`、`design`（`"default" \| "rounded" \| "serif" \| "monospaced"`）、`fontFamily`、`monospacedDigit`、`color`、`lineLimit`（1–10）、`minimumScaleFactor`（0.1–1.0）、`textAlign`、`contentTransition`（`"numericText" \| "numericTextDown" \| "opacity" \| "interpolate" \| "identity"`）、`dynamic`（默认 `true`） | 文本原语。响应式 `value` 变化自动走轻量 `update_layout`；静态标签可设 `dynamic={false}` 直接内联字面量，不占用 32 个动态值槽位上限。 |
-| `LiveSymbol` | `name`（必填，SF Symbol 名称）、`class`、`rendering`（`"monochrome" \| "hierarchical" \| "palette" \| "multicolor"`）、`variableValue`（`0.0..=1.0`）、`color`、`size`、`weight`、`contentTransition` | 原生 SF Symbols 矢量图标；`variableValue` 可实时驱动声波、信号格、音量等可变图标。 |
-| `LiveImage` | `asset` 或 `file`、`resizable`（默认 `true`）、`contentMode`（`"fit" \| "fill"`）、`class` | 位图展示：`asset` 读取 Widget Extension 的 Asset Catalog；`file` 读取通过 `writeLiveActivityImage(name, png)` 写入 App Group 的动态图片。 |
-| `LivePath` | `d`（必填，SVG 路径，≤ 512 字节）、`width`（默认 `24`）、`height`（默认 `24`）、`stroke`（0.5–16 pt，省略则为实心填充）、`class`、`color` | 自定义矢量图标，支持 `M L H V C S Q T Z` 指令，在真机 Widget 与模拟器中直接矢量绘制。 |
-| `LiveProgress` | `value`（`0.0..=1.0`）、`kind`（`"linear" \| "circular"`，默认 `"linear"`）、`class`、`tint` | 线性进度条或环形进度指示器（`kind="circular"` 非常适合放入 `LiveMinimal`）。 |
-| `LiveGauge` | `value`、`min`（默认 `0`）、`max`（默认 `1`）、`kind`（`"linear" \| "circular"`）、`class`、`tint` | 带上下界刻度的仪表盘组件，适合速度、电量、温度或完成度展示。 |
-| `LiveTimer` | `start`、`end`（Unix 毫秒时间戳，需满足 `end > start`）、`countsDown`（默认 `true` 倒计时，`false` 正计时）、`class`、`font`、`color` | 对应系统 `timerText`，由 iOS / Android 系统在锁屏与灵动岛原生自主跳动，**App 进入后台或挂起后仍精确计时且零唤醒耗电**，默认自动开启等宽数字（`monospacedDigit`）。 |
+| `LiveText` | `value` (required), `class`, `font` (system text style, e.g. `"headline"` / `"caption"`, mutually exclusive with `size`), `size` (6–96 pt), `weight`, `design` (`"default" \| "rounded" \| "serif" \| "monospaced"`), `fontFamily`, `monospacedDigit`, `color`, `lineLimit` (1–10), `minimumScaleFactor` (0.1–1.0), `textAlign`, `contentTransition` (`"numericText" \| "numericTextDown" \| "opacity" \| "interpolate" \| "identity"`), `dynamic` (default `true`) | Text primitive. Reactive `value` changes automatically take the lightweight `update_layout` path; static labels can set `dynamic={false}` to inline the literal directly, not consuming the limit of 32 dynamic value slots. |
+| `LiveSymbol` | `name` (required, SF Symbol name), `class`, `rendering` (`"monochrome" \| "hierarchical" \| "palette" \| "multicolor"`), `variableValue` (`0.0..=1.0`), `color`, `size`, `weight`, `contentTransition` | Native SF Symbols vector icon; `variableValue` drives variable icons such as waveforms, signal bars, and volume in real time. |
+| `LiveImage` | `asset` or `file`, `resizable` (default `true`), `contentMode` (`"fit" \| "fill"`), `class` | Bitmap display: `asset` reads from the Widget Extension's Asset Catalog; `file` reads dynamic images written to the App Group through `writeLiveActivityImage(name, png)`. |
+| `LivePath` | `d` (required, SVG path, ≤ 512 bytes), `width` (default `24`), `height` (default `24`), `stroke` (0.5–16 pt, solid fill when omitted), `class`, `color` | Custom vector icon supporting the `M L H V C S Q T Z` commands, drawn directly as vectors in both the real-device Widget and the simulator. |
+| `LiveProgress` | `value` (`0.0..=1.0`), `kind` (`"linear" \| "circular"`, default `"linear"`), `class`, `tint` | Linear progress bar or circular progress indicator (`kind="circular"` fits well inside `LiveMinimal`). |
+| `LiveGauge` | `value`, `min` (default `0`), `max` (default `1`), `kind` (`"linear" \| "circular"`), `class`, `tint` | Gauge component with upper and lower bounds, suited to displaying speed, battery level, temperature, or completion. |
+| `LiveTimer` | `start`, `end` (Unix millisecond timestamps, must satisfy `end > start`), `countsDown` (default `true` counts down, `false` counts up), `class`, `font`, `color` | Maps to the system `timerText`, ticking natively and autonomously on the Lock Screen and Dynamic Island under iOS / Android, **still keeping exact time with zero wake-up power cost after the App enters the background or is suspended**, with monospaced digits (`monospacedDigit`) enabled automatically by default. |
 
-### 5. 交互控制原语（Interactive Primitives）
+### 5. Interactive Primitives
 
-> 交互控件仅允许放置在 `LiveLockScreen` 与 `LiveExpanded*` 区域内（紧凑态与极简态灵动岛由系统限制不可交互）。
+> Interactive controls may only be placed inside the `LiveLockScreen` and `LiveExpanded*` regions (the Compact and Minimal Dynamic Island are non-interactive by system limitation).
 
-| 原语 | 核心属性与回调 | 说明 |
+| Primitive | Core props & callbacks | Description |
 | --- | --- | --- |
-| `LiveButton` | `actionId`（必填，匹配 `^[A-Za-z0-9][A-Za-z0-9._:-]{0,63}$`）、`buttonStyle`（`"automatic" \| "bordered" \| "borderedProminent" \| "plain"`）、`tint`、`class`、`onPress`、`children` | 可点击动作按钮（iOS 17.2+、Android 通知动作与内置模拟器均可直接触发 `onPress` 及活动级 `onAction`）。 |
-| `LiveToggle` | `actionId`（必填）、`checked`（必填布尔值）、`tint`、`class`、`onChange`（接收 `{ value: { checked } }`）、`children` | 交互式开关控件，`checked` 变更自动增量同步。 |
-| `LiveLink` | `url`（必填，RFC 3986 URI，如 `"myapp://order/42"`）、`class`、`children` | 深链跳转包裹器，点击直接拉起主 App 并透传目标路由 URL。 |
+| `LiveButton` | `actionId` (required, matching `^[A-Za-z0-9][A-Za-z0-9._:-]{0,63}$`), `buttonStyle` (`"automatic" \| "bordered" \| "borderedProminent" \| "plain"`), `tint`, `class`, `onPress`, `children` | Tappable action button (iOS 17.2+, Android notification actions, and the built-in simulator can all trigger `onPress` and the activity-level `onAction` directly). |
+| `LiveToggle` | `actionId` (required), `checked` (required boolean), `tint`, `class`, `onChange` (receives `{ value: { checked } }`), `children` | Interactive switch control; `checked` changes are synced incrementally and automatically. |
+| `LiveLink` | `url` (required, RFC 3986 URI, e.g. `"myapp://order/42"`), `class`, `children` | Deep-link wrapper; tapping opens the main App directly and passes the target route URL through. |
 
-### 6. 通用条件渲染、过渡动效与无障碍属性
+### 6. Shared Conditional Rendering, Transitions & Accessibility Attributes
 
-大多数布局、内容与交互原语均内置以下通用属性，无需频繁触发整棵树重建即可在原生端声明式切换视图状态：
+Most layout, content, and interactive primitives ship with the following shared attributes, letting view state be switched declaratively on the native side without frequently triggering a rebuild of the whole tree:
 
-| 属性 | 类型 | 说明 |
+| Attribute | Type | Description |
 | --- | --- | --- |
-| `when` / `unless` | `boolean` | 声明式条件显隐（`when={true}` 时显示，`unless={true}` 时隐藏），由动态值布尔槽驱动，切换时不重建布局树。 |
-| `ifStale` | `boolean` | 仅在活动超过 `staleAt` 过期后显示（`true`）或仅在新鲜态显示（`false`）。 |
-| `ifFullscreen` | `boolean` | 仅在 iOS StandBy 横屏全屏待机模式下显示（`true`）或仅在常规卡片态显示（`false`）。 |
-| `transition` | `"opacity" \| "slide" \| "moveTop" \| "moveBottom" \| "moveLeading" \| "moveTrailing" \| "pushTop" \| "pushBottom" \| "pushLeading" \| "pushTrailing"` | 配合 `when` / `unless` 切换时的进出场动画。 |
-| `sensitive` | `boolean` | 标记为隐私敏感内容，iPhone 锁屏未解锁时由系统自动打码保护。 |
-| `accessibilityLabel` / `accessibilityValue` / `accessibilityHint` / `accessibilityHidden` | `string` / `boolean` | 完整 VoiceOver / TalkBack 无障碍语义。 |
+| `when` / `unless` | `boolean` | Declarative conditional visibility (shown when `when={true}`, hidden when `unless={true}`), driven by dynamic-value boolean slots, without rebuilding the layout tree on toggle. |
+| `ifStale` | `boolean` | Render only after the activity goes stale past `staleAt` (`true`) or only while fresh (`false`). |
+| `ifFullscreen` | `boolean` | Render only in the iOS StandBy landscape fullscreen standby mode (`true`) or only in the regular card state (`false`). |
+| `transition` | `"opacity" \| "slide" \| "moveTop" \| "moveBottom" \| "moveLeading" \| "moveTrailing" \| "pushTop" \| "pushBottom" \| "pushLeading" \| "pushTrailing"` | Enter/exit animation applied when `when` / `unless` toggles. |
+| `sensitive` | `boolean` | Marks the content as privacy-sensitive; the system automatically redacts and protects it while the iPhone Lock Screen is not unlocked. |
+| `accessibilityLabel` / `accessibilityValue` / `accessibilityHint` / `accessibilityHidden` | `string` / `boolean` | Full VoiceOver / TalkBack accessibility semantics. |
 
-## 样式翻译机制
+## Style Translation
 
-- 底层直接复用 **`nsh_core::tailwind`** 解析 `class` 字符串（不手写第二套解析器），分别在浅色与深色上下文中读取 `nsh_base::theme()` 与应用自定义 `tokens()`，自动生成 ActivityKit `Color::adaptive(light, dark)`；
-- 样式表会自动去重合并，满足 ActivityKit 的 **24 个样式槽位** 与 **32 个动态绑定值** 契约上限，并在送往原生后端前经 `activitykit::contract::Validate` 严格校验；
-- 遇到 ActivityKit 不支持的 Tailwind 类（如 `shadow-*`、`border-*`、`rotate-*` / `scale-*` 或拼写错误）会通过 `log::warn!` 输出警告并安全忽略，不会中断渲染。
+- Under the hood, **`nsh_core::tailwind`** is reused directly to parse `class` strings (no second hand-written parser), reading `nsh_base::theme()` and the app's custom `tokens()` in light and dark contexts respectively to generate ActivityKit `Color::adaptive(light, dark)` automatically;
+- The style table is deduplicated and merged automatically to satisfy ActivityKit's contract limits of **24 style slots** and **32 dynamically bound values**, and is strictly validated by `activitykit::contract::Validate` before being sent to the native backend;
+- Tailwind classes unsupported by ActivityKit (such as `shadow-*`, `border-*`, `rotate-*` / `scale-*`, or typos) emit a warning through `log::warn!` and are safely ignored without interrupting rendering.
 
-| 类别 | 支持的 Tailwind 类示例 | 映射目标 |
+| Category | Supported Tailwind class examples | Maps to |
 | --- | --- | --- |
-| 排版与文字 | `text-xs`..`text-4xl`、`font-medium`..`font-black`、`font-mono` / `font-serif`、`tabular-nums`、`text-center`、`line-clamp-2` | `size`、`weight`、`design`、`monospaced_digit`、`alignment`、`line_limit` |
-| 颜色与语义 Token | `text-foreground`、`text-muted-foreground`、`text-green-400`、`bg-card`、`bg-orange-500/20`、`accent-primary`、`dark:*` | `color`、`background`、`tint`（浅/深不同自动转为 `Color::adaptive`） |
-| 间距与尺寸 | `p-*`、`px-*`、`py-*`、`pt-*`、`w-*`、`h-*`、`w-full`、`flex-1`、`rounded-*`、`opacity-*` | `padding`、`frame`、`corner_radius`、`opacity` |
-| 栈容器提示 | `gap-*`、`items-start` / `items-center` / `items-end` | 自动透传给 `LiveRow` / `LiveCol` 的 `spacing` 与 `alignment` |
+| Typography & text | `text-xs`..`text-4xl`, `font-medium`..`font-black`, `font-mono` / `font-serif`, `tabular-nums`, `text-center`, `line-clamp-2` | `size`, `weight`, `design`, `monospaced_digit`, `alignment`, `line_limit` |
+| Color & semantic tokens | `text-foreground`, `text-muted-foreground`, `text-green-400`, `bg-card`, `bg-orange-500/20`, `accent-primary`, `dark:*` | `color`, `background`, `tint` (different light/dark values are converted automatically to `Color::adaptive`) |
+| Spacing & sizing | `p-*`, `px-*`, `py-*`, `pt-*`, `w-*`, `h-*`, `w-full`, `flex-1`, `rounded-*`, `opacity-*` | `padding`, `frame`, `corner_radius`, `opacity` |
+| Stack container hints | `gap-*`, `items-start` / `items-center` / `items-end` | Passed through automatically to `LiveRow` / `LiveCol` as `spacing` and `alignment` |
 
-## 命令式 API
+## Imperative API
 
-### 启动与句柄
+### Starting & Handles
 
 ```ts
 const handle = await startLiveActivity({
@@ -189,35 +189,35 @@ const handle = await startLiveActivity({
 });
 
 handle.activityKey; // "order:42"
-handle.id;          // 原生或模拟器分配的活动 ID
-handle.json();      // 模拟器模式下导出当前 Contract v2 JSON
+handle.id;          // Activity ID assigned by the native backend or simulator
+handle.json();      // Exports the current Contract v2 JSON in simulator mode
 await handle.end("immediate");
 ```
 
-### 服务与模拟器辅助函数
+### Service & Simulator Helpers
 
-| 函数 | 说明 |
+| Function | Description |
 | --- | --- |
-| `startLiveActivity(options)` | 启动脱离页面的响应式 Live Activity，返回 `Promise<JsLiveActivityHandle>`。 |
-| `endLiveActivity(activityKey, policy?)` | 按 `activityKey` 结束活动并释放其响应式 root（`policy`: `"default" \| "immediate"`）。 |
-| `liveActivityCapabilities()` | 查询当前平台、后端名称、是否支持布局与交互动作。 |
-| `liveActivityPermissions()` | 查询系统 Live Activities / 通知权限状态。 |
-| `requestLiveActivityPermissions(kind?)` | 请求系统权限（`"liveActivities" \| "notifications" \| "liveUpdatePromotion"`）。 |
-| `openLiveActivityPromotionSettings()` | 跳转 Android 16+ 实时更新提升设置页。 |
-| `writeLiveActivityImage(name, png)` | 将 PNG 字节写入共享容器供 `<LiveImage file={name} />` 使用。 |
-| `listLiveActivities()` | 列出当前活跃或受管的 Live Activity 摘要列表。 |
-| `syncLiveActivityEvents()` | 同步待处理的原生事件队列（用于 Android 通知动作回执）。 |
-| `setLiveActivitySimulatorMode(enabled)` | 在桌面端手动开关内置交互模拟器（`wasm32` 默认始终开启）。 |
-| `inspectLiveActivityJson(activityKey?)` | 读取指定或最新模拟活动的完整 ActivityKit v2 JSON。 |
-| `setLiveActivitySimulatedStale(activityKey, stale)` | 在模拟器中切换过期态，用于验证 `ifStale` 分支渲染。 |
+| `startLiveActivity(options)` | Starts a reactive Live Activity detached from any page and returns `Promise<JsLiveActivityHandle>`. |
+| `endLiveActivity(activityKey, policy?)` | Ends the activity by `activityKey` and disposes its reactive root (`policy`: `"default" \| "immediate"`). |
+| `liveActivityCapabilities()` | Queries the current platform, backend name, and whether layouts and interactive actions are supported. |
+| `liveActivityPermissions()` | Queries the system Live Activities / notification permission state. |
+| `requestLiveActivityPermissions(kind?)` | Requests system permission (`"liveActivities" \| "notifications" \| "liveUpdatePromotion"`). |
+| `openLiveActivityPromotionSettings()` | Opens the Android 16+ Live Update promotion settings page. |
+| `writeLiveActivityImage(name, png)` | Writes PNG bytes to the shared container for `<LiveImage file={name} />`. |
+| `listLiveActivities()` | Lists summaries of the currently active or tracked Live Activities. |
+| `syncLiveActivityEvents()` | Flushes the pending native event queue (used for Android notification action receipts). |
+| `setLiveActivitySimulatorMode(enabled)` | Manually toggles the built-in interactive simulator on desktop (`wasm32` is always on by default). |
+| `inspectLiveActivityJson(activityKey?)` | Reads the full ActivityKit v2 JSON of the specified or latest simulated activity. |
+| `setLiveActivitySimulatedStale(activityKey, stale)` | Toggles the stale state in the simulator, used to verify `ifStale` branch rendering. |
 
-## 平台与模拟器策略
+## Platform & Simulator Strategy
 
-| 平台 | 默认后端 | 行为 |
+| Platform | Default backend | Behavior |
 | --- | --- | --- |
-| iOS 16.1+ / iPadOS 17+ | `liveactivity` (`ActivityKitBackend`) | 真机灵动岛、锁屏、StandBy、Apple Watch、CarPlay（需打包嵌入 `LiveActivityWidget.appex`） |
-| Android 8+ / 16+ | `liveactivity` (`LiveUpdateBackend`) | 常驻通知 / Android 16 实时更新 |
-| Web (`wasm32`) | 内置 `SimulatorBackend` | 自动启用实时交互模拟器（无需 `wasm-bindgen`） |
-| Desktop (`macOS` / `Windows` / `Linux`) | `UnsupportedBackend` / 模拟器 | 默认返回 `UNSUPPORTED_PLATFORM` 错误事件（绝不 panic）；挂载 `<LiveActivityPreview />` 或调用 `setLiveActivitySimulatorMode(true)` 即自动切入交互模拟器 |
+| iOS 16.1+ / iPadOS 17+ | `liveactivity` (`ActivityKitBackend`) | Real-device Dynamic Island, Lock Screen, StandBy, Apple Watch, CarPlay (requires packaging and embedding `LiveActivityWidget.appex`) |
+| Android 8+ / 16+ | `liveactivity` (`LiveUpdateBackend`) | Ongoing notification / Android 16 Live Updates |
+| Web (`wasm32`) | Built-in `SimulatorBackend` | Automatically enables the real-time interactive simulator (no `wasm-bindgen` needed) |
+| Desktop (`macOS` / `Windows` / `Linux`) | `UnsupportedBackend` / simulator | Returns the `UNSUPPORTED_PLATFORM` error event by default (never panics); mounting `<LiveActivityPreview />` or calling `setLiveActivitySimulatorMode(true)` switches to the interactive simulator automatically |
 
-原生端 iOS `.appex` 与 Android `.aar` 集成步骤详见仓库 [`docs/live-activity-setup.md`](https://github.com/brynnjustherenow/nsh-perform/blob/main/docs/live-activity-setup.md)，快速真机自签验证工程见 [`examples/ios-sideload`](https://github.com/brynnjustherenow/nsh-perform/tree/main/examples/ios-sideload)。
+See the repository's [`docs/live-activity-setup.md`](https://github.com/brynnjustherenow/nsh-perform/blob/main/docs/live-activity-setup.md) for the native iOS `.appex` and Android `.aar` integration steps, and [`examples/ios-sideload`](https://github.com/brynnjustherenow/nsh-perform/tree/main/examples/ios-sideload) for a quick real-device self-signed verification project.

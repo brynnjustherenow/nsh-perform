@@ -1,6 +1,6 @@
 ---
 title: UndoToast
-description: Telegram 风格同心全圆角胶囊 UndoToast 与应用级 UndoToaster，支持环形倒计时、悬停暂停与严格一次的撤销/提交语义。
+description: A Telegram-style concentric fully-rounded capsule UndoToast and an app-level UndoToaster, with a circular countdown ring, pause on hover, and strict once-only undo/commit semantics.
 group: feedback
 order: 30
 feature: undo-toast
@@ -11,16 +11,16 @@ rustExample: |
   use nsh_core::prelude::*;
   use nsh_perform::{UndoToastOptions, show_undo_toast, undo_toaster};
 
-  // 1. 在应用根部挂载一次
+  // 1. Mount once at the app root
   pub fn app_shell(content: impl IntoElement) -> impl IntoElement {
       view().flex_1().child(content).child(undo_toaster())
   }
 
-  // 2. 在任意位置触发可撤销操作
+  // 2. Trigger a reversible action from anywhere
   pub fn on_leave_group(rejoin: impl FnOnce() + 'static, finalize: impl FnOnce() + 'static) {
       let _id = show_undo_toast(
-          UndoToastOptions::new("您已退出此群组。")
-              .undo_label("撤销")
+          UndoToastOptions::new("You have left this group.")
+              .undo_label("Undo")
               .timeout(Duration::from_secs(5))
               .on_undo(rejoin)
               .on_commit(finalize),
@@ -28,55 +28,55 @@ rustExample: |
   }
 ---
 
-`UndoToast` / `UndoToaster` 基于 `nsh-base` 的 `Toast`、`ToastStack` 与 `ToastManager` 构建，默认采用 **Telegram 风格同心全圆角胶囊**：
+`UndoToast` / `UndoToaster` are built on `nsh-base`'s `Toast`, `ToastStack`, and `ToastManager`, and default to a **Telegram-style concentric fully-rounded capsule**:
 
-- **左侧**：`24pt` 矢量圆环（`12pt` 内边距 + `24pt` 外圆角严格同心）包裹绝对居中的 `tabular-nums` 整秒倒计时（`5 → 4 → 3 → 2 → 1`），圆弧按顺时针平滑收缩；
-- **中间**：主标题与可选副标题；
-- **右侧**：无底色框、以 `theme().primary` 字体颜色表达的纯文字「撤销」操作（底层仍为完整无障碍 `Button`）；
-- **自由覆写**：可通过 `class` / `actionClass` / `progressClass` / `progressVariant="bar"` / `closeButton={true}` 切换为底部进度条、胶囊按钮或带关闭按钮样式。
+- **Left**: a `24pt` vector ring (`12pt` padding + `24pt` outer corner radius, strictly concentric) wraps the absolutely centered `tabular-nums` whole-second countdown (`5 → 4 → 3 → 2 → 1`), with the arc shrinking smoothly clockwise;
+- **Middle**: primary title and optional secondary description;
+- **Right**: a plain-text "Undo" action with no fill or border, expressed in the `theme().primary` text color (still a fully accessible `Button` underneath);
+- **Freely overridable**: switch to a bottom progress bar, a pill button, or a style with a close button via `class` / `actionClass` / `progressClass` / `progressVariant="bar"` / `closeButton={true}`.
 
-## 生命周期契约（严格互斥、至多一次）
+## Lifecycle Contract (Strictly Mutually Exclusive, At Most Once)
 
-每条撤销提示最终只会进入 **一种** 终态，绝不重复触发，也绝不会同时触发：
+Each undo toast ultimately enters only **one** terminal state — it never fires more than once, and never fires both:
 
-1. **撤销（`onUndo`）**：用户点击「撤销」或调用 `triggerUndoToast(id)` → 执行 `onUndo` 一次，永不执行 `onCommit`。
-2. **提交（`onCommit`）**：倒计时归零、滑动关闭、点击可选关闭按钮、按 `Escape`、同 `id` 新提示替换旧提示、调用 `commitUndoToast(id)` / `flushUndoToasts()`，或 `<UndoToaster />` 卸载（默认 `flushOnUnmount={true}`）→ 执行 `onCommit` 一次，永不执行 `onUndo`。
-3. **静默取消（`cancelUndoToast(id)`）**：直接移除提示，两个回调都不执行。
+1. **Undo (`onUndo`)**: the user clicks "Undo" or `triggerUndoToast(id)` is called → runs `onUndo` once, never runs `onCommit`.
+2. **Commit (`onCommit`)**: the countdown reaches zero, the toast is swiped away, the optional close button is clicked, `Escape` is pressed, a new toast with the same `id` replaces the old one, `commitUndoToast(id)` / `flushUndoToasts()` is called, or `<UndoToaster />` unmounts (default `flushOnUnmount={true}`) → runs `onCommit` once, never runs `onUndo`.
+3. **Silent cancel (`cancelUndoToast(id)`)**: removes the toast directly, running neither callback.
 
-## 命令式 API
+## Imperative API
 
-| 函数 | 签名 | 说明 |
+| Function | Signature | Description |
 | --- | --- | --- |
-| `undoToast` | `(options: UndoToastOptions) => string` | 展示一条撤销提示并返回 `id`。 |
-| `triggerUndoToast` | `(id: string) => void` | 程序化触发该条提示的撤销逻辑。 |
-| `commitUndoToast` | `(id: string) => void` | 立即提交并关闭指定提示。 |
-| `cancelUndoToast` | `(id: string) => void` | 静默移除指定提示（不触发 `onUndo`/`onCommit`）。 |
-| `flushUndoToasts` | `() => void` | 立即提交并关闭当前表面所有未结算提示。 |
+| `undoToast` | `(options: UndoToastOptions) => string` | Shows an undo toast and returns its `id`. |
+| `triggerUndoToast` | `(id: string) => void` | Programmatically triggers that toast's undo logic. |
+| `commitUndoToast` | `(id: string) => void` | Immediately commits and closes the specified toast. |
+| `cancelUndoToast` | `(id: string) => void` | Silently removes the specified toast (does not fire `onUndo`/`onCommit`). |
+| `flushUndoToasts` | `() => void` | Immediately commits and closes every unsettled toast on the current surface. |
 
 ## `UndoToastOptions`
 
-| 字段 | 类型 | 默认值 | 说明 |
+| Field | Type | Default | Description |
 | --- | --- | --- | --- |
-| `title` | `string` | 必填 | 主提示文案（如 `"您已退出此群组。"`）。 |
-| `description` | `string` | `undefined` | 标题下方的补充说明。 |
-| `undoLabel` | `string` | `"Undo"` | 右侧撤销操作文案。 |
-| `timeout` | `number \| null` | `5000` | 自动提交倒计时（ms）；传 `null` 为常驻模式。 |
-| `id` | `string` | 自动生成 | 稳定标识；推送相同 `id` 会先提交并替换旧提示。 |
-| `showProgress` | `boolean` | `true` | 是否显示倒计时环（或进度条）。 |
-| `closeButton` | `boolean` | `false` | 是否额外显示关闭 `×` 按钮。 |
-| `dismissLabel` | `string` | `"Dismiss"` | 关闭按钮的读屏标签。 |
-| `onUndo` | `() => void` | `undefined` | 撤销时执行一次。 |
-| `onCommit` | `() => void` | `undefined` | 确认提交时执行一次。 |
+| `title` | `string` | Required | Primary message (e.g. `"You have left this group."`). |
+| `description` | `string` | `undefined` | Supplementary description under the title. |
+| `undoLabel` | `string` | `"Undo"` | Label of the Undo action on the right. |
+| `timeout` | `number \| null` | `5000` | Auto-commit countdown (ms); pass `null` to keep the toast open. |
+| `id` | `string` | Auto-generated | Stable identifier; pushing the same `id` commits and replaces the old toast first. |
+| `showProgress` | `boolean` | `true` | Whether to show the countdown ring (or progress bar). |
+| `closeButton` | `boolean` | `false` | Whether to additionally show the close `×` button. |
+| `dismissLabel` | `string` | `"Dismiss"` | Screen reader label of the close button. |
+| `onUndo` | `() => void` | `undefined` | Runs once on undo. |
+| `onCommit` | `() => void` | `undefined` | Runs once on commit. |
 
 ## `UndoToaster` Props
 
-| 属性 | 类型 | 默认值 | 说明 |
+| Prop | Type | Default | Description |
 | --- | --- | --- | --- |
-| `placement` | `Anchor \| null` | 桌面 `bottomRight` / 移动 `bottomCenter` | 停靠边缘位置。 |
-| `maxVisible` | `number` | `3` | 同时展示的最大数量。 |
-| `bottomOffset` | `number` | `16` | 额外底部安全留白（pt）；移动端有底部 TabBar 时建议传 `64`～`72`。 |
-| `width` | `number \| null` | `360` | 桌面端卡片宽度（pt）。 |
-| `progressVariant` | `"ring" \| "bar"` | `"ring"` | 倒计时表现形式：默认 `"ring"`（Telegram 环形）或 `"bar"`（底部细条）。 |
-| `closeOnEscape` | `boolean` | `true` | 是否响应 `Escape` 提交并关闭最新一条。 |
-| `flushOnUnmount` | `boolean` | `true` | 卸载时是否自动提交所有未结算提示。 |
-| `toastClass` / `actionClass` / `progressClass` / `closeClass` | `string \| null` | `undefined` | 覆写各部位的 Tailwind 类（均有对应 `*Style`）。 |
+| `placement` | `Anchor \| null` | `bottomRight` on desktop / `bottomCenter` on mobile | Edge position the stack anchors to. |
+| `maxVisible` | `number` | `3` | Maximum number shown at once. |
+| `bottomOffset` | `number` | `16` | Extra bottom safe spacing (pt); when the mobile app has a bottom tab bar, `64`–`72` is recommended. |
+| `width` | `number \| null` | `360` | Card width on desktop (pt). |
+| `progressVariant` | `"ring" \| "bar"` | `"ring"` | Countdown presentation: `"ring"` by default (Telegram-style ring) or `"bar"` (slim bottom strip). |
+| `closeOnEscape` | `boolean` | `true` | Whether pressing `Escape` commits and closes the newest toast. |
+| `flushOnUnmount` | `boolean` | `true` | Whether to automatically commit all unsettled toasts on unmount. |
+| `toastClass` / `actionClass` / `progressClass` / `closeClass` | `string \| null` | `undefined` | Tailwind classes overriding each part (each has a matching `*Style`). |

@@ -1,14 +1,17 @@
 ---
 import { hasPublicMedia } from "../lib/demo";
+import { DEFAULT_LANG, inlineCode, langPrefix, type Lang } from "../lib/i18n";
 
 export interface Props {
   /** Primary animated WebP filename inside `website/public/media/`. */
   mediaFile?: string;
   /** Layout context: `"hero"` for homepage spotlight, `"doc"` for component docs page. */
   variant?: "hero" | "doc";
+  /** Language of the surrounding page. */
+  lang?: Lang;
 }
 
-const { mediaFile = "live-activity-demo.webp", variant = "doc" } = Astro.props;
+const { mediaFile = "live-activity-demo.webp", variant = "doc", lang = DEFAULT_LANG } = Astro.props;
 
 const base = import.meta.env.BASE_URL.endsWith("/")
   ? import.meta.env.BASE_URL
@@ -16,17 +19,80 @@ const base = import.meta.env.BASE_URL.endsWith("/")
 
 const hasMedia = hasPublicMedia(mediaFile);
 const mediaSrc = `${base}media/${mediaFile}`;
+const demoUrl = `${base}${langPrefix(lang)}components/live-activity/#live-wasm-demo`;
+
+const copy = {
+  en: {
+    shot: "Shot on a real iPhone",
+    mediaBadge: "WebP · Real-device recording",
+    mediaPlaceholder: "WebP placeholder",
+    alt: "nsh-perform LiveActivity Dynamic Island captured on a real iPhone",
+    heroPlaceholderBadge: "iOS ActivityKit · Real-device demo",
+    heroPlaceholderTitle: "Real-device Dynamic Island footage coming soon",
+    heroPlaceholderSub:
+      "Shown here as an animated WebP once a real iPhone recording is captured (supports Compact, Minimal, Expanded, and Lock Screen live updates)",
+    heroLockTitle: "Offline voice recording",
+    simulator: "Online interactive simulator →",
+    docPlaceholderBadge: "WebP real-device recording reserved",
+    docPlaceholderTitle: "Dynamic Island on a real iPhone",
+    docPlaceholderSub: "Automatically replaced by the animated real-device capture once {FILE} is added",
+    docLockTitle: "Order #42 · Delivering",
+    docChip: "Captured on a real device",
+    docTitle: "One TSX component tree drives the iOS Dynamic Island and Lock Screen directly on a real device",
+    docBody:
+      "No hand-written SwiftUI Widget view code — write the declarative {LiveLockScreen} and {LiveIsland} in the app layer, reuse {nsh_core::tailwind} at compile time to generate light/dark adaptive styles, and render natively on a real iPhone through the generic {activitykit} Widget Extension.",
+    docPoints: [
+      "Compact / Minimal / Expanded, every presentation",
+      "System-driven LiveTimer & numericText",
+      "Circular Progress / Gauge / SVG Path",
+      "Reactive while detached from any page, keeps updating in the background",
+    ],
+    docTry: "Try the WASM simulator below ↓",
+    docSource: "Real-device self-signed example source ↗",
+  },
+  "zh-CN": {
+    shot: "iPhone 真机实拍",
+    mediaBadge: "WebP · 实机录屏",
+    mediaPlaceholder: "WebP 预留位",
+    alt: "nsh-perform LiveActivity iPhone 灵动岛真机实拍效果",
+    heroPlaceholderBadge: "iOS ActivityKit · 真机演示",
+    heroPlaceholderTitle: "真机灵动岛效果即将上线",
+    heroPlaceholderSub:
+      "录制 iPhone 实机视频后将转为 WebP 动图展示于此（支持 Compact、Minimal、Expanded 与锁屏实时更新）",
+    heroLockTitle: "离线语音录音",
+    simulator: "在线交互模拟 →",
+    docPlaceholderBadge: "WebP 实机录屏预留",
+    docPlaceholderTitle: "iPhone 灵动岛真机效果",
+    docPlaceholderSub: "放入 {FILE} 后自动替换为动态实拍",
+    docLockTitle: "订单 #42 · 配送中",
+    docChip: "真机实拍效果",
+    docTitle: "一套 TSX 组件树，真机直驱 iOS 灵动岛与锁屏",
+    docBody:
+      "无需手写 SwiftUI Widget 视图代码——应用层写完声明式 {LiveLockScreen} 与 {LiveIsland}，编译期复用 {nsh_core::tailwind} 生成浅/深自适应样式，通过 {activitykit} 通用 Widget 扩展在 iPhone 真机原生渲染。",
+    docPoints: [
+      "Compact / Minimal / Expanded 全形态",
+      "系统自主跳动 LiveTimer & numericText",
+      "Circular Progress / Gauge / SVG Path",
+      "脱离页面响应式，切后台持续更新",
+    ],
+    docTry: "体验下方 WASM 模拟器 ↓",
+    docSource: "真机自签示例源码 ↗",
+  },
+}[lang];
+// `{token}` placeholders become inline `<code>` elements, so `{FILE}` is resolved to the media path only after wrapping.
+const docPlaceholderSub = inlineCode(copy.docPlaceholderSub).replace("{FILE}", `public/media/${mediaFile}`);
+const docBody = inlineCode(copy.docBody, "font-mono text-xs text-[var(--fg)]");
 ---
 
 {variant === "hero" ? (
   <div class="device-showcase-card flex flex-col items-center justify-between gap-4 rounded-2xl border border-[var(--border)] bg-[var(--bg-subtle)] p-5 sm:p-6">
-    <div class="flex w-full items-center justify-between gap-2 text-xs">
+    <div class="flex flex-wrap w-full items-center justify-between gap-2 text-xs">
       <span class="inline-flex items-center gap-1.5 font-medium text-[var(--fg)]">
         <span class={`size-1.5 rounded-full ${hasMedia ? "bg-[#22c55e]" : "bg-[#f59e0b]"}`}></span>
-        <span>iPhone 真机实拍</span>
+        <span>{copy.shot}</span>
       </span>
       <span class="rounded-md border border-[var(--border)] bg-[var(--bg)] px-2 py-0.5 font-mono text-[11px] text-[var(--fg-muted)]">
-        {hasMedia ? "WebP · 实机录屏" : "WebP 预留位"}
+        {hasMedia ? copy.mediaBadge : copy.mediaPlaceholder}
       </span>
     </div>
 
@@ -34,7 +100,7 @@ const mediaSrc = `${base}media/${mediaFile}`;
       {hasMedia ? (
         <img
           src={mediaSrc}
-          alt="nsh-perform LiveActivity iPhone 灵动岛真机实拍效果"
+          alt={copy.alt}
           class="iphone-media"
           loading="eager"
           decoding="async"
@@ -46,16 +112,14 @@ const mediaSrc = `${base}media/${mediaFile}`;
             <span class="iphone-island-timer">00:18</span>
           </div>
           <div class="iphone-placeholder-body">
-            <div class="iphone-placeholder-badge">iOS ActivityKit · 真机演示</div>
-            <p class="iphone-placeholder-title">真机灵动岛效果即将上线</p>
-            <p class="iphone-placeholder-sub">
-              录制 iPhone 实机视频后将转为 WebP 动图展示于此（支持 Compact、Minimal、Expanded 与锁屏实时更新）
-            </p>
+            <div class="iphone-placeholder-badge">{copy.heroPlaceholderBadge}</div>
+            <p class="iphone-placeholder-title">{copy.heroPlaceholderTitle}</p>
+            <p class="iphone-placeholder-sub">{copy.heroPlaceholderSub}</p>
           </div>
           <div class="iphone-placeholder-dock" aria-hidden="true">
             <div class="iphone-lock-card">
               <div class="flex items-center justify-between text-[11px] text-white/90">
-                <span class="font-medium">离线语音录音</span>
+                <span class="font-medium">{copy.heroLockTitle}</span>
                 <span class="font-mono text-[#4ade80]">00:18</span>
               </div>
               <div class="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-white/15">
@@ -70,10 +134,10 @@ const mediaSrc = `${base}media/${mediaFile}`;
     <div class="flex w-full items-center justify-between gap-2 text-xs text-[var(--fg-muted)]">
       <span>Dynamic Island · Lock Screen · StandBy</span>
       <a
-        href={`${base}components/live-activity/#live-wasm-demo`}
+        href={demoUrl}
         class="font-medium text-[var(--accent)] no-underline hover:underline"
       >
-        在线交互模拟 →
+        {copy.simulator}
       </a>
     </div>
   </div>
@@ -88,7 +152,7 @@ const mediaSrc = `${base}media/${mediaFile}`;
           {hasMedia ? (
             <img
               src={mediaSrc}
-              alt="nsh-perform LiveActivity iPhone 灵动岛真机实拍效果"
+              alt={copy.alt}
               class="iphone-media"
               loading="eager"
               decoding="async"
@@ -100,16 +164,14 @@ const mediaSrc = `${base}media/${mediaFile}`;
                 <span class="iphone-island-timer">00:18</span>
               </div>
               <div class="iphone-placeholder-body">
-                <div class="iphone-placeholder-badge">WebP 实机录屏预留</div>
-                <p class="iphone-placeholder-title">iPhone 灵动岛真机效果</p>
-                <p class="iphone-placeholder-sub">
-                  放入 <code>public/media/{mediaFile}</code> 后自动替换为动态实拍
-                </p>
+                <div class="iphone-placeholder-badge">{copy.docPlaceholderBadge}</div>
+                <p class="iphone-placeholder-title">{copy.docPlaceholderTitle}</p>
+                <p class="iphone-placeholder-sub" set:html={docPlaceholderSub} />
               </div>
               <div class="iphone-placeholder-dock" aria-hidden="true">
                 <div class="iphone-lock-card">
                   <div class="flex items-center justify-between text-[10px] text-white/90">
-                    <span class="font-medium">订单 #42 · 配送中</span>
+                    <span class="font-medium">{copy.docLockTitle}</span>
                     <span class="font-mono text-[#38bdf8]">75%</span>
                   </div>
                   <div class="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-white/15">
@@ -126,7 +188,7 @@ const mediaSrc = `${base}media/${mediaFile}`;
         <div class="flex flex-wrap items-center gap-2">
           <span class="inline-flex items-center gap-1.5 rounded-full border border-[var(--border)] bg-[var(--bg)] px-2.5 py-0.5 text-xs font-medium text-[var(--fg)]">
             <span class={`size-1.5 rounded-full ${hasMedia ? "bg-[#22c55e]" : "bg-[#f59e0b]"}`}></span>
-            <span>真机实拍效果</span>
+            <span>{copy.docChip}</span>
           </span>
           <span class="font-mono text-xs text-[var(--fg-muted)]">
             examples/ios-sideload · ActivityKit v2
@@ -134,34 +196,18 @@ const mediaSrc = `${base}media/${mediaFile}`;
         </div>
 
         <h2 class="m-0 text-lg font-semibold tracking-tight text-[var(--fg)]">
-          一套 TSX 组件树，真机直驱 iOS 灵动岛与锁屏
+          {copy.docTitle}
         </h2>
 
-        <p class="m-0 text-[13.5px] leading-relaxed text-[var(--fg-muted)]">
-          无需手写 SwiftUI Widget 视图代码——应用层写完声明式{" "}
-          <code class="font-mono text-xs text-[var(--fg)]">LiveLockScreen</code> 与{" "}
-          <code class="font-mono text-xs text-[var(--fg)]">LiveIsland</code>，编译期复用{" "}
-          <code class="font-mono text-xs text-[var(--fg)]">nsh_core::tailwind</code> 生成浅/深自适应样式，通过{" "}
-          <code class="font-mono text-xs text-[var(--fg)]">activitykit</code> 通用 Widget 扩展在 iPhone 真机原生渲染。
-        </p>
+        <p class="m-0 text-[13.5px] leading-relaxed text-[var(--fg-muted)]" set:html={docBody} />
 
         <ul class="m-0 grid list-none gap-1.5 p-0 text-[13px] text-[var(--fg-muted)] sm:grid-cols-2">
-          <li class="flex items-center gap-2">
-            <span class="size-1.5 shrink-0 rounded-full bg-[var(--accent)]"></span>
-            <span>Compact / Minimal / Expanded 全形态</span>
-          </li>
-          <li class="flex items-center gap-2">
-            <span class="size-1.5 shrink-0 rounded-full bg-[var(--accent)]"></span>
-            <span>系统自主跳动 LiveTimer &amp; numericText</span>
-          </li>
-          <li class="flex items-center gap-2">
-            <span class="size-1.5 shrink-0 rounded-full bg-[var(--accent)]"></span>
-            <span>Circular Progress / Gauge / SVG Path</span>
-          </li>
-          <li class="flex items-center gap-2">
-            <span class="size-1.5 shrink-0 rounded-full bg-[var(--accent)]"></span>
-            <span>脱离页面响应式，切后台持续更新</span>
-          </li>
+          {copy.docPoints.map((point) => (
+            <li class="flex items-center gap-2">
+              <span class="size-1.5 shrink-0 rounded-full bg-[var(--accent)]"></span>
+              <span>{point}</span>
+            </li>
+          ))}
         </ul>
 
         <div class="mt-1 flex flex-wrap items-center gap-2.5 text-xs">
@@ -169,7 +215,7 @@ const mediaSrc = `${base}media/${mediaFile}`;
             href="#live-wasm-demo"
             class="inline-flex h-8 items-center rounded-lg bg-[var(--fg)] px-3.5 font-medium text-[var(--bg)] no-underline transition-opacity hover:opacity-90"
           >
-            体验下方 WASM 模拟器 ↓
+            {copy.docTry}
           </a>
           <a
             href="https://github.com/brynnjustherenow/nsh-perform/tree/main/examples/ios-sideload"
@@ -177,7 +223,7 @@ const mediaSrc = `${base}media/${mediaFile}`;
             rel="noopener noreferrer"
             class="inline-flex h-8 items-center rounded-lg border border-[var(--border)] bg-[var(--bg)] px-3 font-medium text-[var(--fg-muted)] no-underline transition-colors hover:border-[var(--border-strong)] hover:text-[var(--fg)]"
           >
-            真机自签示例源码 ↗
+            {copy.docSource}
           </a>
         </div>
       </div>

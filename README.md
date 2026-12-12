@@ -1,29 +1,31 @@
 # nsh-perform
 
-**用写tsx组件的方式驱动灵动岛** —— 以 **LiveActivity** 为项目重心、同时补充 [`nsh-base`](https://github.com/longbridge/nsh) 日常高频组件的独立 Rust `nshm` 扩展库，面向 [Native Shell (NSH)](https://nsh.dev) 应用，同时支持 **TSX** 与 **Rust**。
+[简体中文](README.zh-CN.md)
 
-- **文档与在线交互演示**：https://brynnjustherenow.github.io/nsh-perform/
-- **GitHub 仓库**：https://github.com/brynnjustherenow/nsh-perform
+**Drive the Dynamic Island by writing TSX components** — a standalone Rust `nshm` extension library centered on **LiveActivity** that also supplements [`nsh-base`](https://github.com/longbridge/nsh) with everyday high-frequency components, for [Native Shell (NSH)](https://nsh.dev) apps, supporting both **TSX** and **Rust**.
 
-## 核心能力
+- **Docs & live interactive demos**: https://brynnjustherenow.github.io/nsh-perform/
+- **GitHub repository**: https://github.com/brynnjustherenow/nsh-perform
 
-- **`LiveActivity` / 灵动岛组件集**（`feature = "live-activity"`）：基于 `activitykit` / `liveactivity`，用声明式 NSH 组件与 Tailwind 类名编排 iOS 灵动岛、锁屏、StandBy、Apple Watch / CarPlay 与 Android 实时通知。通过 `startLiveActivity({ activityKey, render: () => ... })` 脱离页面挂载并保持 NSH 响应式更新，直接复用 `nsh_core::tailwind` 自动生成浅/深自适应色，WASM 与桌面端内置交互模拟器（`<LiveActivityPreview />`）。
+## Core Capabilities
 
-## 补充组件（基于 `nsh-base`，默认全开，可按 Cargo feature 裁剪）
+- **`LiveActivity` / Dynamic Island component set** (`feature = "live-activity"`): built on `activitykit` / `liveactivity`, it composes the iOS Dynamic Island, Lock Screen, StandBy, Apple Watch / CarPlay, and Android Live Updates with declarative NSH components and Tailwind classes. `startLiveActivity({ activityKey, render: () => ... })` mounts detached from any page while keeping NSH reactivity, reuses `nsh_core::tailwind` directly to generate light/dark adaptive colors automatically, and ships a built-in interactive simulator on WASM and desktop (`<LiveActivityPreview />`).
 
-- **`Spinner`** / **`SpinnerOverlay`**（`spinner`）：矢量 `Canvas` + 原生 UI 线程旋转加载指示器，以及包裹任意内容区块的区域加载遮罩。
-- **`UndoToast`** / **`UndoToaster`**（`undo-toast`）：Telegram 风格同心全圆角胶囊（左侧环形倒计时 + 整秒读数、右侧纯文字强调色撤销），保证 `onUndo` / `onCommit` 严格互斥且至多执行一次。
-- **`GroupCard`** / **`GroupCardRow`**（`group-card`）：iOS / macOS 风格分组列表容器，自动插入行间 1pt 分隔线（无需手传 `isLast`），配套标准交互/单选行组件。
+## Supplementary Components (built on `nsh-base`, all on by default, trimmable via Cargo features)
+
+- **`Spinner`** / **`SpinnerOverlay`** (`spinner`): a vector `Canvas` loading indicator rotated on the native UI thread, and a content-block loading overlay that wraps any content block.
+- **`UndoToast`** / **`UndoToaster`** (`undo-toast`): a Telegram-style concentric fully-rounded capsule (circular countdown ring + whole-second readout on the left, plain-text accent-colored Undo on the right), guaranteeing that `onUndo` / `onCommit` are strictly mutually exclusive and run at most once.
+- **`GroupCard`** / **`GroupCardRow`** (`group-card`): an iOS / macOS-style grouped list container that automatically inserts 1pt dividers between rows (no manual `isLast`), with matching standard interactive / single-select row components.
 
 ## Installation
 
 ### TSX / mixed NSH app
 
 ```sh
-# 启用核心 LiveActivity 与默认组件
+# Enable the core LiveActivity and the default components
 nsh add github:brynnjustherenow/nsh-perform --features live-activity
 
-# 或按需指定 Cargo features
+# Or specify Cargo features as needed
 nsh add github:brynnjustherenow/nsh-perform --features spinner,undo-toast
 ```
 
@@ -36,7 +38,7 @@ nsh-perform = { git = "https://github.com/brynnjustherenow/nsh-perform", feature
 
 ## Quick Start
 
-### `LiveActivity`（脱离页面驱动灵动岛）
+### `LiveActivity` (driving the Dynamic Island detached from any page)
 
 ```tsx
 import { signal } from "nsh";
@@ -55,10 +57,10 @@ import {
   startLiveActivity,
 } from "nsh-perform";
 
-// 1. 在应用根部挂载一次（零像素占位）
+// 1. Mount once at the app root (zero visual footprint)
 // <LiveActivityHost />
 
-// 2. 在任意 store / 回调中启动，切页面后依然响应式更新
+// 2. Start from any store / callback; still updates reactively after navigating to another page
 const progress = signal(0.65);
 
 const handle = await startLiveActivity({
@@ -69,7 +71,7 @@ const handle = await startLiveActivity({
       <LiveLockScreen>
         <LiveRow class="gap-3 p-4 items-center">
           <LiveSymbol name="waveform" variableValue={progress()} class="text-green-400" />
-          <LiveText value="离线语音录音" class="text-sm font-semibold text-foreground" />
+          <LiveText value="Offline voice recording" class="text-sm font-semibold text-foreground" />
         </LiveRow>
       </LiveLockScreen>
       <LiveIsland>
@@ -91,7 +93,7 @@ const handle = await startLiveActivity({
 });
 ```
 
-原生 iOS `.appex` 与 Android 打包配置详见 [`docs/live-activity-setup.md`](https://github.com/brynnjustherenow/nsh-perform/blob/main/docs/live-activity-setup.md)。
+See [`docs/live-activity-setup.md`](https://github.com/brynnjustherenow/nsh-perform/blob/main/docs/live-activity-setup.md) for native iOS `.appex` and Android packaging configuration.
 
 ### `Spinner` & `SpinnerOverlay`
 
@@ -103,7 +105,7 @@ import { Spinner, SpinnerOverlay } from "nsh-perform";
 <Spinner size={24} tone="primary" accessibilityLabel="Loading sessions" />
 <Spinner size={14} decorative />
 
-<SpinnerOverlay loading={loading()} label="正在加载…" class="overflow-hidden rounded-xl">
+<SpinnerOverlay loading={loading()} label="Loading…" class="overflow-hidden rounded-xl">
   <View class="p-4">
     <Text>Your content stays visible in context while refreshing</Text>
   </View>
@@ -121,8 +123,8 @@ import { UndoToaster, undoToast } from "nsh-perform";
 
 // Trigger from anywhere:
 undoToast({
-  title: "您已退出此群组。",
-  undoLabel: "撤销",
+  title: "You have left this group.",
+  undoLabel: "Undo",
   timeout: 5000,
   onUndo: () => rejoinGroup(),
   onCommit: () => finalizeLeave(),
@@ -134,9 +136,9 @@ undoToast({
 ```tsx
 import { GroupCard, GroupCardRow } from "nsh-perform";
 
-<GroupCard title="常规" footer="更改语言后立即生效。" dividerInset={56}>
-  <GroupCardRow title="界面语言" value="简体中文" chevron onPress={() => openLanguage()} />
-  <GroupCardRow title="简体中文" selected={true} onPress={() => selectLang("zh")} />
+<GroupCard title="General" footer="Changes take effect immediately after switching the language." dividerInset={56}>
+  <GroupCardRow title="Interface Language" value="Simplified Chinese" chevron onPress={() => openLanguage()} />
+  <GroupCardRow title="Simplified Chinese" selected={true} onPress={() => selectLang("zh")} />
 </GroupCard>
 ```
 

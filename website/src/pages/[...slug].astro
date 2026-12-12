@@ -4,6 +4,7 @@ import DemoPanel from "../components/DemoPanel.astro";
 import RealDeviceShowcase from "../components/RealDeviceShowcase.astro";
 import DocsLayout from "../layouts/DocsLayout.astro";
 import { NAV_GROUPS } from "../lib/nav";
+import { splitDocId } from "../lib/i18n";
 
 export async function getStaticPaths() {
   const docs = await getCollection("docs");
@@ -14,14 +15,16 @@ export async function getStaticPaths() {
 }
 
 const { entry } = Astro.props;
+const { lang, slug } = splitDocId(entry.id);
 const { Content, headings } = await render(entry);
-const groupLabel = NAV_GROUPS.find((g) => g.id === entry.data.group)?.label ?? "";
+const groupLabel = NAV_GROUPS.find((g) => g.id === entry.data.group)?.label[lang] ?? "";
 ---
 
 <DocsLayout
   title={entry.data.title}
   description={entry.data.description}
-  currentSlug={entry.id}
+  lang={lang}
+  currentSlug={slug}
   headings={headings}
 >
   <header class="mb-6 border-b border-[var(--border)] pb-6">
@@ -49,7 +52,7 @@ const groupLabel = NAV_GROUPS.find((g) => g.id === entry.data.group)?.label ?? "
     </p>
   </header>
 
-  {entry.data.realDeviceShowcase && <RealDeviceShowcase variant="doc" />}
+  {entry.data.realDeviceShowcase && <RealDeviceShowcase variant="doc" lang={lang} />}
 
   {entry.data.demo && (
     <div id="live-wasm-demo" class="scroll-mt-20">
@@ -57,6 +60,7 @@ const groupLabel = NAV_GROUPS.find((g) => g.id === entry.data.group)?.label ?? "
         name={entry.data.demo}
         defaultDevice={entry.data.defaultDevice ?? "desktop"}
         rustExample={entry.data.rustExample}
+        lang={lang}
       />
     </div>
   )}
