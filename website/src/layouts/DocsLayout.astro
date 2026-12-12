@@ -1,0 +1,230 @@
+---
+import { getCollection } from "astro:content";
+import "../styles/global.css";
+import { NAV_GROUPS } from "../lib/nav";
+
+export interface Heading {
+  depth: number;
+  slug: string;
+  text: string;
+}
+
+export interface Props {
+  title: string;
+  description: string;
+  currentSlug?: string;
+  headings?: Heading[];
+  wide?: boolean;
+}
+
+const { title, description, currentSlug = "", headings = [], wide = false } = Astro.props;
+
+const base = import.meta.env.BASE_URL.endsWith("/")
+  ? import.meta.env.BASE_URL
+  : `${import.meta.env.BASE_URL}/`;
+
+const REPO_URL = "https://github.com/brynnjustherenow/nsh-perform";
+const allDocs = (await getCollection("docs")).sort((a, b) => a.data.order - b.data.order);
+const tocHeadings = headings.filter((h) => h.depth === 2 || h.depth === 3);
+const docUrl = (id: string) => `${base}${id}/`;
+---
+
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{title === "nsh-perform" ? title : `${title} — nsh-perform`}</title>
+    <meta name="description" content={description} />
+    <script is:inline>
+      (() => {
+        const stored = localStorage.getItem("nsh-perform-theme");
+        const dark =
+          stored === "dark" ||
+          (!stored && window.matchMedia("(prefers-color-scheme: dark)").matches);
+        document.documentElement.classList.toggle("dark", dark);
+        document.documentElement.dataset.theme = dark ? "dark" : "light";
+      })();
+    </script>
+  </head>
+  <body class="min-h-screen bg-[var(--bg)] text-[var(--fg)]">
+    <!-- Sticky frosted header -->
+    <header class="sticky top-0 z-40 h-14 border-b border-[var(--border)] bg-[var(--bg)]/85 backdrop-blur-md">
+      <div class="mx-auto flex h-full max-w-[1400px] items-center justify-between px-4 sm:px-6">
+        <div class="flex items-center gap-6">
+          <a href={base} class="flex items-center gap-2.5 text-sm font-semibold tracking-tight text-[var(--fg)] no-underline">
+            <span class="flex size-6 items-center justify-center rounded-md border border-[var(--border)] bg-[var(--bg-subtle)]">
+              <svg viewBox="0 0 16 16" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round">
+                <path d="M8 2.5a5.5 5.5 0 1 1-4.8 2.8" />
+              </svg>
+            </span>
+            <span>nsh-perform</span>
+            <span class="rounded-full border border-[var(--border)] bg-[var(--bg-subtle)] px-1.5 py-0.5 font-mono text-[10px] font-normal text-[var(--fg-muted)]">
+              nshm
+            </span>
+          </a>
+
+          <nav class="hidden items-center gap-5 text-[13px] sm:flex">
+            <a
+              href={docUrl("getting-started")}
+              class={`no-underline transition-colors ${
+                currentSlug === "getting-started"
+                  ? "font-medium text-[var(--fg)]"
+                  : "text-[var(--fg-muted)] hover:text-[var(--fg)]"
+              }`}
+            >
+              文档
+            </a>
+            <a
+              href={docUrl("components/undo-toast")}
+              class={`no-underline transition-colors ${
+                currentSlug.startsWith("components/")
+                  ? "font-medium text-[var(--fg)]"
+                  : "text-[var(--fg-muted)] hover:text-[var(--fg)]"
+              }`}
+            >
+              组件
+            </a>
+            <a
+              href={REPO_URL}
+              target="_blank"
+              rel="noopener noreferrer"
+              class="text-[var(--fg-muted)] no-underline transition-colors hover:text-[var(--fg)]"
+            >
+              GitHub ↗
+            </a>
+          </nav>
+        </div>
+
+        <div class="flex items-center gap-2">
+          <a
+            href={REPO_URL}
+            target="_blank"
+            rel="noopener noreferrer"
+            aria-label="GitHub 仓库"
+            class="inline-flex size-8 items-center justify-center rounded-lg border border-[var(--border)] bg-[var(--bg)] text-[var(--fg-muted)] transition-colors hover:border-[var(--border-strong)] hover:bg-[var(--bg-muted)] hover:text-[var(--fg)]"
+          >
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true">
+              <path d="M12 .5C5.65.5.5 5.65.5 12c0 5.08 3.29 9.39 7.86 10.91.58.11.79-.25.79-.56 0-.28-.01-1.02-.02-2-3.2.7-3.88-1.54-3.88-1.54-.52-1.33-1.28-1.69-1.28-1.69-1.05-.72.08-.7.08-.7 1.16.08 1.77 1.19 1.77 1.19 1.03 1.77 2.71 1.26 3.37.96.1-.75.4-1.26.73-1.55-2.56-.29-5.25-1.28-5.25-5.69 0-1.26.45-2.28 1.19-3.09-.12-.29-.52-1.46.11-3.05 0 0 .97-.31 3.18 1.18a11.1 11.1 0 0 1 5.8 0c2.21-1.49 3.18-1.18 3.18-1.18.63 1.59.23 2.76.11 3.05.74.81 1.19 1.83 1.19 3.09 0 4.42-2.7 5.39-5.27 5.68.42.36.79 1.07.79 2.15 0 1.55-.01 2.8-.01 3.18 0 .31.21.68.8.56A11.51 11.51 0 0 0 23.5 12C23.5 5.65 18.35.5 12 .5Z" />
+            </svg>
+          </a>
+          <button
+            type="button"
+            id="theme-toggle"
+            aria-label="切换浅色/深色主题"
+            class="inline-flex size-8 items-center justify-center rounded-lg border border-[var(--border)] bg-[var(--bg)] text-[var(--fg-muted)] transition-colors hover:border-[var(--border-strong)] hover:bg-[var(--bg-muted)] hover:text-[var(--fg)] cursor-pointer"
+          >
+            <svg class="hidden size-4 dark:block" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="12" cy="12" r="4" />
+              <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41" />
+            </svg>
+            <svg class="block size-4 dark:hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z" />
+            </svg>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    {wide ? (
+      <main class="mx-auto max-w-[1100px] px-5 py-12 sm:px-8 sm:py-16">
+        <slot />
+      </main>
+    ) : (
+      <div class="mx-auto flex max-w-[1400px] items-start px-4 sm:px-6">
+        <!-- Left Sidebar -->
+        <aside class="sticky top-14 hidden h-[calc(100vh-3.5rem)] w-[228px] shrink-0 overflow-y-auto border-r border-[var(--border)] py-7 pr-5 md:block">
+          <div class="flex flex-col gap-6">
+            {NAV_GROUPS.map((group) => {
+              const items = allDocs.filter((d) => d.data.group === group.id);
+              if (items.length === 0) return null;
+              return (
+                <div class="flex flex-col gap-1">
+                  <div class="px-2.5 pb-1 text-[11px] font-semibold tracking-wider text-[var(--fg-muted)] uppercase">
+                    {group.label}
+                  </div>
+                  {items.map((doc) => {
+                    const active = currentSlug === doc.id;
+                    return (
+                      <a
+                        href={docUrl(doc.id)}
+                        class={`flex items-center justify-between rounded-lg px-2.5 py-1.5 text-[13.5px] no-underline transition-colors ${
+                          active
+                            ? "bg-[var(--bg-muted)] font-medium text-[var(--fg)]"
+                            : "text-[var(--fg-muted)] hover:bg-[var(--bg-subtle)] hover:text-[var(--fg)]"
+                        }`}
+                      >
+                        <span>{doc.data.title}</span>
+                      </a>
+                    );
+                  })}
+                </div>
+              );
+            })}
+          </div>
+        </aside>
+
+        <!-- Main content -->
+        <main class="min-w-0 flex-1 py-8 md:px-10 lg:px-12">
+          <!-- Mobile quick nav strip -->
+          <div class="mb-6 flex flex-wrap gap-1.5 border-b border-[var(--border)] pb-4 md:hidden">
+            {allDocs.map((doc) => {
+              const active = currentSlug === doc.id;
+              return (
+                <a
+                  href={docUrl(doc.id)}
+                  class={`rounded-md px-2.5 py-1 text-xs no-underline ${
+                    active
+                      ? "bg-[var(--fg)] font-medium text-[var(--bg)]"
+                      : "border border-[var(--border)] text-[var(--fg-muted)]"
+                  }`}
+                >
+                  {doc.data.title}
+                </a>
+              );
+            })}
+          </div>
+
+          <div class="mx-auto max-w-[840px]">
+            <slot />
+          </div>
+        </main>
+
+        <!-- Right TOC -->
+        {tocHeadings.length > 0 && (
+          <aside class="sticky top-14 hidden h-[calc(100vh-3.5rem)] w-[200px] shrink-0 overflow-y-auto py-8 pl-4 xl:block">
+            <div class="mb-2.5 text-[11px] font-semibold tracking-wider text-[var(--fg-muted)] uppercase">
+              本页目录
+            </div>
+            <ul class="m-0 flex list-none flex-col gap-1.5 p-0 text-[12.5px]">
+              {tocHeadings.map((h) => (
+                <li class={h.depth === 3 ? "pl-3" : ""}>
+                  <a
+                    href={`#${h.slug}`}
+                    class="block truncate text-[var(--fg-muted)] no-underline transition-colors hover:text-[var(--fg)]"
+                  >
+                    {h.text}
+                  </a>
+                </li>
+              ))}
+            </ul>
+          </aside>
+        )}
+      </div>
+    )}
+
+    <script is:inline>
+      (() => {
+        const btn = document.getElementById("theme-toggle");
+        if (!btn) return;
+        btn.addEventListener("click", () => {
+          const isDark = !document.documentElement.classList.contains("dark");
+          document.documentElement.classList.toggle("dark", isDark);
+          document.documentElement.dataset.theme = isDark ? "dark" : "light";
+          localStorage.setItem("nsh-perform-theme", isDark ? "dark" : "light");
+          window.dispatchEvent(new CustomEvent("nsh-theme-change", { detail: isDark ? "dark" : "light" }));
+        });
+      })();
+    </script>
+  </body>
+</html>

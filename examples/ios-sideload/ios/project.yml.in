@@ -1,0 +1,32 @@
+name: LiveActivityWidgetProject
+options:
+  deploymentTarget:
+    iOS: "16.1"
+packages:
+  activitykit:
+    path: __ACTIVITYKIT_SWIFT__
+settings:
+  base:
+    SWIFT_VERSION: "5.0"
+    MARKETING_VERSION: "0.1.0"
+    CURRENT_PROJECT_VERSION: "1"
+    TARGETED_DEVICE_FAMILY: "1,2"
+    CODE_SIGNING_ALLOWED: NO
+    CODE_SIGNING_REQUIRED: NO
+targets:
+  LiveActivityWidget:
+    type: app-extension
+    platform: iOS
+    deploymentTarget: "16.1"
+    sources:
+      - path: Widget.swift
+    dependencies:
+      - package: activitykit
+        product: ActivityKitWidget
+    settings:
+      base:
+        PRODUCT_NAME: LiveActivityWidget
+        PRODUCT_BUNDLE_IDENTIFIER: __WIDGET_BUNDLE_ID__
+        INFOPLIST_FILE: Widget-Info.plist
+        APPLICATION_EXTENSION_API_ONLY: YES
+        SKIP_INSTALL: YES

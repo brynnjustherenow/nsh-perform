@@ -1,0 +1,24 @@
+{
+  "name": "IslandDemo",
+  "id": "dev.nsh.perform.island",
+  "version": "0.1.0",
+  "build": 1,
+  "dependencies": {
+    "nsh-perform": {
+      "path": "../..",
+      "features": ["live-activity"]
+    }
+  },
+  "ios": {
+    "infoPlist": {
+      "MinimumOSVersion": "16.1",
+      "NSSupportsLiveActivities": true,
+      "NSSupportsLiveActivitiesFrequentUpdates": true
+    },
+    "extensions": [
+      {
+        "path": "ios/build/iphoneos/LiveActivityWidget.appex"
+      }
+    ]
+  }
+}

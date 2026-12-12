@@ -1,0 +1,124 @@
+name: Build Unsigned iOS IPA (Sideload)
+
+on:
+  workflow_dispatch:
+    inputs:
+      app_name:
+        description: Display & IPA filename (ASCII letters/digits)
+        required: false
+        default: IslandDemo
+      bundle_id:
+        description: App Bundle Identifier (widget uses <bundle_id>.widget)
+        required: false
+        default: dev.nsh.perform.island
+
+permissions:
+  contents: read
+
+env:
+  CARGO_INCREMENTAL: "0"
+  IPHONEOS_DEPLOYMENT_TARGET: "16.1"
+
+jobs:
+  build-ipa:
+    runs-on: macos-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Select newest Xcode & install XcodeGen
+        run: |
+          xcode=$(ls -d /Applications/Xcode*.app | sort -V | tail -1)
+          sudo xcode-select -s "$xcode"
+          xcodebuild -version
+          brew install xcodegen
+
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-apple-ios
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          shared-key: ios-sideload
+
+      - uses: native-shell/setup-nsh@v1
+        with:
+          components: ios
+
+      - name: Fetch Cargo dependencies & build LiveActivityWidget.appex (iphoneos)
+        env:
+          BUNDLE_ID: ${{ inputs.bundle_id || 'dev.nsh.perform.island' }}
+        run: |
+          cargo fetch
+          ACTIVITYKIT_MANIFEST=$(cargo metadata --format-version 1 --features live-activity \
+            | jq -r '.packages[] | select(.name == "activitykit") | .manifest_path' | head -n 1)
+          if [ -z "$ACTIVITYKIT_MANIFEST" ]; then
+            echo "activitykit crate not found in cargo metadata" >&2
+            exit 1
+          fi
+          ACTIVITYKIT_SWIFT="$(dirname "$ACTIVITYKIT_MANIFEST")/swift"
+          echo "Using activitykit Swift package at: $ACTIVITYKIT_SWIFT"
+
+          cd examples/ios-sideload/ios
+          sed \
+            -e "s|__ACTIVITYKIT_SWIFT__|${ACTIVITYKIT_SWIFT}|g" \
+            -e "s|__WIDGET_BUNDLE_ID__|${BUNDLE_ID}.widget|g" \
+            project.yml.in > project.yml
+
+          xcodegen generate
+          xcodebuild \
+            -project LiveActivityWidgetProject.xcodeproj \
+            -scheme LiveActivityWidget \
+            -configuration Release \
+            -destination 'generic/platform=iOS' \
+            -derivedDataPath derived \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY="" \
+            build
+
+          mkdir -p build/iphoneos
+          rm -rf build/iphoneos/LiveActivityWidget.appex
+          ditto \
+            derived/Build/Products/Release-iphoneos/LiveActivityWidget.appex \
+            build/iphoneos/LiveActivityWidget.appex
+          ls -la build/iphoneos/LiveActivityWidget.appex
+
+      - name: Package unsigned iOS .app via NSH & zip into Sideload .ipa
+        working-directory: examples/ios-sideload
+        env:
+          APP_NAME: ${{ inputs.app_name || 'IslandDemo' }}
+          BUNDLE_ID: ${{ inputs.bundle_id || 'dev.nsh.perform.island' }}
+        run: |
+          nsh package --target ios --name "$APP_NAME" --id "$BUNDLE_ID"
+
+          APP_BUNDLE=".nsh/out/${APP_NAME}.app"
+          if [ ! -d "$APP_BUNDLE" ]; then
+            echo "Expected app bundle not found at $APP_BUNDLE" >&2
+            ls -la .nsh/out || true
+            exit 1
+          fi
+          if [ ! -d "${APP_BUNDLE}/PlugIns/LiveActivityWidget.appex" ]; then
+            echo "LiveActivityWidget.appex missing inside ${APP_BUNDLE}/PlugIns" >&2
+            ls -la "${APP_BUNDLE}/PlugIns" || true
+            exit 1
+          fi
+
+          STAGING=".nsh/out/ipa-staging"
+          rm -rf "$STAGING"
+          mkdir -p "${STAGING}/Payload"
+          ditto "$APP_BUNDLE" "${STAGING}/Payload/${APP_NAME}.app"
+
+          IPA_PATH=".nsh/out/${APP_NAME}-unsigned.ipa"
+          rm -f "$IPA_PATH"
+          ditto -c -k --norsrc --keepParent "${STAGING}/Payload" "$IPA_PATH"
+          rm -rf "$STAGING"
+          ls -lh "$IPA_PATH"
+
+      - name: Upload unsigned IPA artifact for Sideloadly / AltStore
+        uses: actions/upload-artifact@v7
+        with:
+          name: ${{ inputs.app_name || 'IslandDemo' }}-unsigned-ipa
+          path: examples/ios-sideload/.nsh/out/*-unsigned.ipa
+          retention-days: 14
+          if-no-files-found: error

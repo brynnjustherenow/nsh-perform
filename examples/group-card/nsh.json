@@ -1,0 +1,10 @@
+{
+  "name": "nsh-perform-group-card",
+  "id": "dev.nsh.perform.group-card",
+  "version": "0.1.0",
+  "dependencies": {
+    "nsh-perform": {
+      "path": "../.."
+    }
+  }
+}

@@ -1,0 +1,57 @@
+---
+import { getCollection, render } from "astro:content";
+import DemoPanel from "../components/DemoPanel.astro";
+import DocsLayout from "../layouts/DocsLayout.astro";
+import { NAV_GROUPS } from "../lib/nav";
+
+export async function getStaticPaths() {
+  const docs = await getCollection("docs");
+  return docs.map((entry) => ({
+    params: { slug: entry.id },
+    props: { entry },
+  }));
+}
+
+const { entry } = Astro.props;
+const { Content, headings } = await render(entry);
+const groupLabel = NAV_GROUPS.find((g) => g.id === entry.data.group)?.label ?? "";
+---
+
+<DocsLayout
+  title={entry.data.title}
+  description={entry.data.description}
+  currentSlug={entry.id}
+  headings={headings}
+>
+  <header class="mb-6 border-b border-[var(--border)] pb-6">
+    <div class="mb-2 flex items-center gap-2 text-xs font-medium text-[var(--fg-muted)]">
+      <span>{groupLabel}</span>
+      {entry.data.feature && (
+        <>
+          <span>·</span>
+          <span class="rounded border border-[var(--border)] bg-[var(--bg-subtle)] px-1.5 py-0.5 font-mono text-[11px]">
+            feature: {entry.data.feature}
+          </span>
+        </>
+      )}
+    </div>
+    <h1 class="m-0 text-[28px] font-semibold tracking-tight text-[var(--fg)] sm:text-[32px]">
+      {entry.data.title}
+    </h1>
+    <p class="mt-2.5 mb-0 text-[15px] leading-relaxed text-[var(--fg-muted)]">
+      {entry.data.description}
+    </p>
+  </header>
+
+  {entry.data.demo && (
+    <DemoPanel
+      name={entry.data.demo}
+      defaultDevice={entry.data.defaultDevice ?? "desktop"}
+      rustExample={entry.data.rustExample}
+    />
+  )}
+
+  <article class="doc-prose">
+    <Content />
+  </article>
+</DocsLayout>

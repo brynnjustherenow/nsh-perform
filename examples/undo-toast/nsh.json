@@ -1,0 +1,10 @@
+{
+  "name": "nsh-perform-undo-toast",
+  "id": "dev.nsh.perform.undo-toast",
+  "version": "0.1.0",
+  "dependencies": {
+    "nsh-perform": {
+      "path": "../.."
+    }
+  }
+}

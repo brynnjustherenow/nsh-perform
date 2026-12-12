@@ -1,0 +1,19 @@
+{
+  "name": "nsh-perform-website",
+  "type": "module",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "build:play": "node scripts/build-play.mjs",
+    "dev": "astro dev --host 127.0.0.1 --port 4321",
+    "build": "astro build",
+    "build:all": "node scripts/build-play.mjs && astro build",
+    "preview": "astro preview --host 127.0.0.1 --port 8792"
+  },
+  "dependencies": {
+    "@tailwindcss/vite": "^4.1.15",
+    "astro": "^7.3.6",
+    "shiki": "^4.4.3",
+    "tailwindcss": "^4.1.15"
+  }
+}

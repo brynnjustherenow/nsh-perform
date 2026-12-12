@@ -1,0 +1,10 @@
+{
+  "name": "nsh-perform-spinner-overlay",
+  "id": "dev.nsh.perform.spinner-overlay",
+  "version": "0.1.0",
+  "dependencies": {
+    "nsh-perform": {
+      "path": "../.."
+    }
+  }
+}

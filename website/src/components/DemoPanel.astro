@@ -1,0 +1,250 @@
+---
+import { hasPackagedDemo, highlightCode, readExampleSource } from "../lib/demo";
+
+export interface Props {
+  name: string;
+  defaultDevice?: "mobile" | "desktop";
+  rustExample?: string;
+}
+
+const { name, defaultDevice = "desktop", rustExample = "" } = Astro.props;
+
+const base = import.meta.env.BASE_URL.endsWith("/")
+  ? import.meta.env.BASE_URL
+  : `${import.meta.env.BASE_URL}/`;
+
+const tsxSource = readExampleSource(name) ?? `// Example not found: examples/${name}/App.tsx`;
+const tsxHtml = await highlightCode(tsxSource, "tsx");
+const rustHtml = rustExample ? await highlightCode(rustExample, "rust") : "";
+const hasPlayer = hasPackagedDemo(name);
+const playBase = `${base}play/${name}/index.html`;
+const initialIdiom = defaultDevice === "mobile" ? "phone" : "desktop";
+const initialUrl = `${playBase}?idiom=${initialIdiom}`;
+---
+
+<figure
+  class="demo-card"
+  data-demo-card
+  data-demo-name={name}
+  data-play-base={playBase}
+  data-view="preview"
+  data-device={defaultDevice}
+>
+  <figcaption class="demo-bar">
+    <div class="demo-bar-group">
+      <!-- Preview / TSX / Rust TabList -->
+      <div class="seg" role="tablist" aria-label="视图切换">
+        <button
+          type="button"
+          class="seg-btn"
+          role="tab"
+          aria-selected="true"
+          data-tab="preview"
+        >
+          预览
+        </button>
+        <button
+          type="button"
+          class="seg-btn"
+          role="tab"
+          aria-selected="false"
+          data-tab="tsx"
+        >
+          TSX 源码
+        </button>
+        {rustExample && (
+          <button
+            type="button"
+            class="seg-btn"
+            role="tab"
+            aria-selected="false"
+            data-tab="rust"
+          >
+            Rust
+          </button>
+        )}
+      </div>
+
+      <!-- Mobile / Desktop Switcher -->
+      <div class="seg" role="radiogroup" aria-label="设备形态" data-device-group>
+        <button
+          type="button"
+          class="seg-btn"
+          role="radio"
+          aria-checked={defaultDevice === "mobile" ? "true" : "false"}
+          data-device-btn="mobile"
+        >
+          <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <rect width="14" height="20" x="5" y="2" rx="2" ry="2" />
+            <path d="M12 18h.01" />
+          </svg>
+          <span>手机</span>
+        </button>
+        <button
+          type="button"
+          class="seg-btn"
+          role="radio"
+          aria-checked={defaultDevice === "desktop" ? "true" : "false"}
+          data-device-btn="desktop"
+        >
+          <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <rect width="20" height="14" x="2" y="3" rx="2" />
+            <line x1="8" x2="16" y1="21" y2="21" />
+            <line x1="12" x2="12" y1="17" y2="21" />
+          </svg>
+          <span>桌面</span>
+        </button>
+      </div>
+    </div>
+
+    <div class="demo-bar-group">
+      <a
+        class="demo-file hidden no-underline hover:text-[var(--fg)] hover:underline sm:inline"
+        href={`https://github.com/brynnjustherenow/nsh-perform/blob/main/examples/${name}/App.tsx`}
+        target="_blank"
+        rel="noopener noreferrer"
+        title="在 GitHub 查看示例源码"
+      >
+        examples/{name}/App.tsx
+      </a>
+      <button type="button" class="demo-icon-btn" data-copy-btn title="复制当前源码">
+        <span data-copy-label>复制</span>
+      </button>
+      {hasPlayer && (
+        <a
+          class="demo-icon-btn"
+          data-open-btn
+          href={initialUrl}
+          target="_blank"
+          rel="noopener noreferrer"
+          title="在新标签页打开独立 WebAssembly 示例"
+        >
+          <span>打开 ↗</span>
+        </a>
+      )}
+    </div>
+  </figcaption>
+
+  <!-- Preview TabPanel -->
+  <div class="demo-stage demo-panel-preview" role="tabpanel">
+    {hasPlayer ? (
+      <div class="device-frame" data-device-frame data-device={defaultDevice}>
+        <div class="device-frame-bar">
+          <span class="device-frame-meta">
+            <span>{name}/App.tsx</span>
+            <span data-viewport-badge>
+              {defaultDevice === "mobile" ? "390 × 760" : "Desktop"}
+            </span>
+          </span>
+          <span class="device-live">
+            <span class="device-live-dot" aria-hidden="true"></span>
+            <span>Live WASM</span>
+          </span>
+        </div>
+        <iframe
+          data-demo-iframe
+          src={initialUrl}
+          title={`Live demo: ${name}`}
+          loading="lazy"
+        ></iframe>
+      </div>
+    ) : (
+      <div class="py-12 text-center text-sm text-[var(--fg-muted)]">
+        未找到独立 WebAssembly 示例构建，请先运行 <code>bun run build:play</code>。
+      </div>
+    )}
+  </div>
+
+  <!-- TSX Source TabPanel -->
+  <div class="demo-panel-code demo-panel-tsx" role="tabpanel" data-raw-tsx={tsxSource}>
+    <Fragment set:html={tsxHtml} />
+  </div>
+
+  <!-- Rust Source TabPanel -->
+  {rustExample && (
+    <div class="demo-panel-code demo-panel-rust" role="tabpanel" data-raw-rust={rustExample.trim()}>
+      <Fragment set:html={rustHtml} />
+    </div>
+  )}
+</figure>
+
+<script>
+  function getTheme(): "light" | "dark" {
+    return document.documentElement.classList.contains("dark") ? "dark" : "light";
+  }
+
+  function syncDemoCard(card: HTMLElement) {
+    const playBase = card.dataset.playBase || "";
+    const device = card.dataset.device === "mobile" ? "mobile" : "desktop";
+    const idiom = device === "mobile" ? "phone" : "desktop";
+    const theme = getTheme();
+    const url = `${playBase}?idiom=${idiom}&theme=${theme}`;
+
+    const frame = card.querySelector<HTMLElement>("[data-device-frame]");
+    if (frame) frame.dataset.device = device;
+
+    const badge = card.querySelector<HTMLElement>("[data-viewport-badge]");
+    if (badge) badge.textContent = device === "mobile" ? "390 × 760" : "Desktop";
+
+    card.querySelectorAll<HTMLButtonElement>("[data-device-btn]").forEach((btn) => {
+      btn.setAttribute("aria-checked", btn.dataset.deviceBtn === device ? "true" : "false");
+    });
+
+    const openBtn = card.querySelector<HTMLAnchorElement>("[data-open-btn]");
+    if (openBtn) openBtn.href = url;
+
+    const iframe = card.querySelector<HTMLIFrameElement>("[data-demo-iframe]");
+    if (iframe && iframe.getAttribute("src") !== url) {
+      iframe.setAttribute("src", url);
+    }
+  }
+
+  function bindDemoCards() {
+    document.querySelectorAll<HTMLElement>("[data-demo-card]").forEach((card) => {
+      if (card.dataset.bound === "1") return;
+      card.dataset.bound = "1";
+
+      card.querySelectorAll<HTMLButtonElement>("[data-tab]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const nextView = btn.dataset.tab || "preview";
+          card.dataset.view = nextView;
+          card.querySelectorAll<HTMLButtonElement>("[data-tab]").forEach((b) => {
+            b.setAttribute("aria-selected", b === btn ? "true" : "false");
+          });
+        });
+      });
+
+      card.querySelectorAll<HTMLButtonElement>("[data-device-btn]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          card.dataset.device = btn.dataset.deviceBtn || "desktop";
+          syncDemoCard(card);
+        });
+      });
+
+      const copyBtn = card.querySelector<HTMLButtonElement>("[data-copy-btn]");
+      const copyLabel = card.querySelector<HTMLElement>("[data-copy-label]");
+      copyBtn?.addEventListener("click", async () => {
+        const view = card.dataset.view;
+        const raw =
+          view === "rust"
+            ? card.querySelector<HTMLElement>("[data-raw-rust]")?.dataset.rawRust
+            : card.querySelector<HTMLElement>("[data-raw-tsx]")?.dataset.rawTsx;
+        if (!raw) return;
+        try {
+          await navigator.clipboard.writeText(raw);
+          if (copyLabel) {
+            copyLabel.textContent = "已复制";
+            setTimeout(() => (copyLabel.textContent = "复制"), 1500);
+          }
+        } catch {}
+      });
+
+      syncDemoCard(card);
+    });
+  }
+
+  bindDemoCards();
+  window.addEventListener("nsh-theme-change", () => {
+    document.querySelectorAll<HTMLElement>("[data-demo-card]").forEach(syncDemoCard);
+  });
+</script>

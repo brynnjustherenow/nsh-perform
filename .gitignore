@@ -1,0 +1,14 @@
+/target
+/Cargo.lock
+.nsh/
+examples/**/nsh.lock
+website/node_modules/
+website/dist/
+website/.astro/
+website/public/play/
+examples/ios-sideload/ios/build/
+examples/ios-sideload/ios/derived/
+examples/ios-sideload/ios/project.yml
+examples/ios-sideload/ios/*.xcodeproj/
+*.swp
+.DS_Store

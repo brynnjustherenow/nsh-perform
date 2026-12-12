@@ -1,0 +1,10 @@
+{
+  "name": "nsh-perform-spinner",
+  "id": "dev.nsh.perform.spinner",
+  "version": "0.1.0",
+  "dependencies": {
+    "nsh-perform": {
+      "path": "../.."
+    }
+  }
+}
