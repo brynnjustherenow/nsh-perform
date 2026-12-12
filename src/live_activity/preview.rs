@@ -112,6 +112,8 @@ pub fn LiveActivityPreview(
                 .px_2p5()
                 .py_1()
                 .rounded_md()
+                .items_center()
+                .justify_center()
                 .style_with(move |s| {
                     if selected() {
                         s.bg(theme().primary)
@@ -171,6 +173,8 @@ pub fn LiveActivityPreview(
                                 .rounded_md()
                                 .border_1()
                                 .border_color(move || theme().border)
+                                .items_center()
+                                .justify_center()
                                 .style_with(move |s| {
                                     if is_stale {
                                         s.bg(theme().destructive.opacity(0.16))
@@ -201,6 +205,8 @@ pub fn LiveActivityPreview(
                             .rounded_md()
                             .border_1()
                             .border_color(move || theme().border)
+                            .items_center()
+                            .justify_center()
                             .style_with(move |s| {
                                 if standby.get() {
                                     s.bg(theme().accent)
@@ -228,6 +234,8 @@ pub fn LiveActivityPreview(
                             .rounded_md()
                             .border_1()
                             .border_color(move || theme().border)
+                            .items_center()
+                            .justify_center()
                             .style_with(move |s| {
                                 if show_json.get() {
                                     s.bg(theme().accent)
@@ -307,7 +315,9 @@ pub fn LiveActivityPreview(
 
         view()
             .w_full()
+            .min_h(px(120.0))
             .items_center()
+            .justify_center()
             .gap_3()
             .py_4()
             .child(body)
@@ -382,23 +392,66 @@ fn find_first_symbol(node: &Node) -> Option<Node> {
     }
 }
 
+fn apply_padding<T: Styled>(mut v: T, pad: Padding) -> T {
+    match pad {
+        Padding::All(p) => v = v.p(px(p as f32)),
+        Padding::Edges([t, l, b, r]) => {
+            v = v
+                .pt(px(t as f32))
+                .pl(px(l as f32))
+                .pb(px(b as f32))
+                .pr(px(r as f32));
+        }
+        _ => {}
+    }
+    v
+}
+
+/// Applies SwiftUI 2D `Alignment` to a flex-column NSH `View`
+/// (cross axis = horizontal via `items_*`, main axis = vertical via `justify_*`).
+fn apply_2d_alignment(v: View, align: Alignment) -> View {
+    match align {
+        Alignment::Center => v.items_center().justify_center(),
+        Alignment::Leading => v.items_start().justify_center(),
+        Alignment::Trailing => v.items_end().justify_center(),
+        Alignment::Top => v.items_center().justify_start(),
+        Alignment::Bottom => v.items_center().justify_end(),
+        Alignment::TopLeading => v.items_start().justify_start(),
+        Alignment::TopTrailing => v.items_end().justify_start(),
+        Alignment::BottomLeading => v.items_start().justify_end(),
+        Alignment::BottomTrailing => v.items_end().justify_end(),
+        _ => v.items_center().justify_center(),
+    }
+}
+
+fn apply_vertical_alignment(v: View, align: Alignment) -> View {
+    match align {
+        Alignment::Top | Alignment::TopLeading | Alignment::TopTrailing => v.justify_start(),
+        Alignment::Bottom | Alignment::BottomLeading | Alignment::BottomTrailing => v.justify_end(),
+        _ => v.justify_center(),
+    }
+}
+
 fn render_compact(
     ctx: &RenderCtx<'_>,
     keyline: Option<Hsla>,
     mode_sig: Signal<LivePresentationMode>,
 ) -> AnyElement {
     let island = ctx.act.layout.island.as_ref();
+    let margins = island.and_then(|i| i.margins.as_ref());
     let leading_node = island
         .and_then(|i| i.compact_leading.clone())
         .unwrap_or_else(|| default_island_symbol(ctx.act));
     let trailing_node = island.and_then(|i| i.compact_trailing.clone());
 
     let mut pill = button()
-        .min_w(px(210.0))
+        .min_w(px(220.0))
         .h(px(38.0))
         .px_3p5()
         .rounded_full()
         .bg(rgb(0x09090b))
+        .items_center()
+        .justify_center()
         .accessibility_label("Dynamic Island compact pill — tap to expand")
         .on_press(move || mode_sig.set(LivePresentationMode::Expanded));
 
@@ -408,24 +461,55 @@ fn render_compact(
         pill = pill.border_1().border_color(rgb(0x27272a));
     }
 
+    let mut leading_slot = view()
+        .flex_1()
+        .h_full()
+        .flex_row()
+        .items_center()
+        .justify_start();
+    if let Some(pad) = margins.and_then(|m| m.compact_leading) {
+        leading_slot = apply_padding(leading_slot, pad);
+    }
+    if let Some(el) = render_node(ctx, &leading_node, ParentAxis::Horizontal) {
+        leading_slot = leading_slot.child(el);
+    }
+
+    let mut trailing_slot = view()
+        .flex_1()
+        .h_full()
+        .flex_row()
+        .items_center()
+        .justify_end();
+    if let Some(pad) = margins.and_then(|m| m.compact_trailing) {
+        trailing_slot = apply_padding(trailing_slot, pad);
+    }
+    if let Some(el) = trailing_node
+        .as_ref()
+        .and_then(|n| render_node(ctx, n, ParentAxis::Horizontal))
+    {
+        trailing_slot = trailing_slot.child(el);
+    } else {
+        trailing_slot = trailing_slot.child(view().w(px(16.0)));
+    }
+
     pill.child(
         view()
             .w_full()
+            .h_full()
             .flex_row()
             .items_center()
             .justify_between()
             .gap_3()
+            .child(leading_slot)
             .child(
                 view()
-                    .flex_row()
+                    .flex_shrink_0()
+                    .h_full()
                     .items_center()
-                    .child(render_node(ctx, &leading_node)),
+                    .justify_center()
+                    .child(camera_lens()),
             )
-            .child(camera_lens())
-            .child(view().flex_row().items_center().child(match trailing_node {
-                Some(n) => render_node(ctx, &n),
-                None => view().w(px(16.0)).into_element(),
-            })),
+            .child(trailing_slot),
     )
     .into_element()
 }
@@ -435,13 +519,21 @@ fn render_minimal(
     keyline: Option<Hsla>,
     mode_sig: Signal<LivePresentationMode>,
 ) -> AnyElement {
-    let minimal_node = ctx
-        .act
-        .layout
-        .island
-        .as_ref()
+    let island = ctx.act.layout.island.as_ref();
+    let minimal_node = island
         .and_then(|i| i.minimal.clone())
         .unwrap_or_else(|| default_island_symbol(ctx.act));
+
+    let mut inner = view().w_full().h_full().items_center().justify_center();
+    if let Some(pad) = island
+        .and_then(|i| i.margins.as_ref())
+        .and_then(|m| m.minimal)
+    {
+        inner = apply_padding(inner, pad);
+    }
+    if let Some(el) = render_node(ctx, &minimal_node, ParentAxis::Overlay) {
+        inner = inner.child(el);
+    }
 
     let mut badge = button()
         .w(px(38.0))
@@ -452,7 +544,7 @@ fn render_minimal(
         .justify_center()
         .accessibility_label("Dynamic Island minimal badge — tap to expand")
         .on_press(move || mode_sig.set(LivePresentationMode::Expanded))
-        .child(render_node(ctx, &minimal_node));
+        .child(inner);
 
     if let Some(kl) = keyline {
         badge = badge.border_1().border_color(kl);
@@ -463,6 +555,7 @@ fn render_minimal(
     view()
         .flex_row()
         .items_center()
+        .justify_center()
         .gap_2()
         .child(
             view()
@@ -485,19 +578,23 @@ fn render_expanded(
     keyline: Option<Hsla>,
     mode_sig: Signal<LivePresentationMode>,
 ) -> AnyElement {
-    let expanded = ctx
-        .act
-        .layout
-        .island
-        .as_ref()
-        .and_then(|i| i.expanded.as_ref());
+    let island = ctx.act.layout.island.as_ref();
+    let expanded = island.and_then(|i| i.expanded.as_ref());
     let mut card = view()
         .w_full()
         .max_w(px(364.0))
         .rounded(px(36.0))
         .bg(rgb(0x09090b))
-        .p_4()
         .gap_3();
+
+    if let Some(pad) = island
+        .and_then(|i| i.margins.as_ref())
+        .and_then(|m| m.expanded)
+    {
+        card = apply_padding(card, pad);
+    } else {
+        card = card.p_4();
+    }
 
     if let Some(kl) = keyline {
         card = card.border_1().border_color(kl);
@@ -506,59 +603,91 @@ fn render_expanded(
     }
 
     if let Some(exp) = expanded {
-        // Top row: leading | camera/collapse | trailing
+        let mut leading_slot = view()
+            .flex_1()
+            .min_w(px(0.0))
+            .flex_row()
+            .items_center()
+            .justify_start();
+        if let Some(el) = exp
+            .leading
+            .as_ref()
+            .and_then(|n| render_node(ctx, n, ParentAxis::Horizontal))
+        {
+            leading_slot = leading_slot.child(el);
+        }
+
+        let mut trailing_slot = view()
+            .flex_1()
+            .min_w(px(0.0))
+            .flex_row()
+            .items_center()
+            .justify_end();
+        if let Some(el) = exp
+            .trailing
+            .as_ref()
+            .and_then(|n| render_node(ctx, n, ParentAxis::Horizontal))
+        {
+            trailing_slot = trailing_slot.child(el);
+        }
+
+        // Top row: leading | camera/collapse (dead-center) | trailing
         let top_row = view()
             .w_full()
             .flex_row()
             .items_center()
             .justify_between()
             .gap_2()
-            .child(match &exp.leading {
-                Some(n) => render_node(ctx, n),
-                None => view().w(px(16.0)).into_element(),
-            })
+            .child(leading_slot)
             .child(
                 button()
+                    .flex_shrink_0()
                     .px_2p5()
                     .py_1()
                     .rounded_full()
                     .bg(rgb(0x18181b))
+                    .items_center()
+                    .justify_center()
                     .accessibility_label("Collapse Dynamic Island")
                     .on_press(move || mode_sig.set(LivePresentationMode::Compact))
                     .child(camera_lens()),
             )
-            .child(match &exp.trailing {
-                Some(n) => render_node(ctx, n),
-                None => view().w(px(16.0)).into_element(),
-            });
+            .child(trailing_slot);
         card = card.child(top_row);
 
-        if let Some(center) = &exp.center {
-            card = card.child(
-                view()
-                    .w_full()
-                    .items_center()
-                    .child(render_node(ctx, center)),
-            );
+        if let Some(el) = exp
+            .center
+            .as_ref()
+            .and_then(|c| render_node(ctx, c, ParentAxis::Vertical))
+        {
+            card = card.child(view().w_full().items_center().justify_center().child(el));
         }
-        if let Some(bottom) = &exp.bottom {
-            card = card.child(view().w_full().child(render_node(ctx, bottom)));
+        if let Some(el) = exp
+            .bottom
+            .as_ref()
+            .and_then(|b| render_node(ctx, b, ParentAxis::Vertical))
+        {
+            card = card.child(view().w_full().flex_col().child(el));
         }
     } else {
         // Matches iOS ActivityKit default when `expanded` is omitted: lock screen in bottom region.
-        card = card
-            .child(
-                view().w_full().items_center().child(
-                    button()
-                        .px_2p5()
-                        .py_1()
-                        .rounded_full()
-                        .bg(rgb(0x18181b))
-                        .on_press(move || mode_sig.set(LivePresentationMode::Compact))
-                        .child(camera_lens()),
-                ),
-            )
-            .child(render_node(ctx, &ctx.act.layout.lock_screen));
+        card = card.child(
+            view().w_full().items_center().justify_center().child(
+                button()
+                    .flex_shrink_0()
+                    .px_2p5()
+                    .py_1()
+                    .rounded_full()
+                    .bg(rgb(0x18181b))
+                    .items_center()
+                    .justify_center()
+                    .on_press(move || mode_sig.set(LivePresentationMode::Compact))
+                    .child(camera_lens()),
+            ),
+        );
+        if let Some(el) = render_node(ctx, &ctx.act.layout.lock_screen, ParentAxis::Vertical) {
+            card = card.child(el);
+        }
     }
 
     card.into_element()
@@ -587,11 +716,14 @@ fn render_lock_screen(ctx: &RenderCtx<'_>, dark_env: bool) -> AnyElement {
     }
 
     if ctx.is_fullscreen {
-        card = card.py_4();
+        card = card.min_h(px(140.0)).justify_center().py_4();
     }
 
-    card.child(render_node(ctx, &ctx.act.layout.lock_screen))
-        .into_element()
+    if let Some(el) = render_node(ctx, &ctx.act.layout.lock_screen, ParentAxis::Vertical) {
+        card = card.child(el);
+    }
+
+    card.into_element()
 }
 
 // ---- Recursive Node Renderer ----------------------------------------------
@@ -635,30 +767,96 @@ impl<'a> RenderCtx<'a> {
     }
 }
 
-fn render_node(ctx: &RenderCtx<'_>, node: &Node) -> AnyElement {
-    // Evaluate conditional modifiers (`if`, `unless`, `ifStale`, `ifFullscreen`).
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum ParentAxis {
+    Horizontal,
+    Vertical,
+    Overlay,
+}
+
+fn is_node_visible(ctx: &RenderCtx<'_>, node: &Node) -> bool {
     if let Some(ref key) = node.r#if
         && !ctx.is_truthy(key)
     {
-        return view().w(px(0.0)).h(px(0.0)).into_element();
+        return false;
     }
     if let Some(ref key) = node.unless
         && ctx.is_truthy(key)
     {
-        return view().w(px(0.0)).h(px(0.0)).into_element();
+        return false;
     }
     if let Some(want_stale) = node.if_stale
         && want_stale != ctx.is_stale
     {
-        return view().w(px(0.0)).h(px(0.0)).into_element();
+        return false;
     }
     if let Some(want_fs) = node.if_fullscreen
         && want_fs != ctx.is_fullscreen
     {
-        return view().w(px(0.0)).h(px(0.0)).into_element();
+        return false;
+    }
+    true
+}
+
+/// Returns true when a node naturally expands horizontally under SwiftUI's layout
+/// rules (explicit `maxWidth: .infinity`, `Spacer`, `Divider`, linear `Progress`
+/// or `Gauge`, or a stack containing a horizontally-expanding child).
+fn node_expands_horizontally(ctx: &RenderCtx<'_>, node: &Node) -> bool {
+    if !is_node_visible(ctx, node) {
+        return false;
+    }
+    if ctx
+        .style_of(node.style.as_deref())
+        .and_then(|s| s.frame.as_ref())
+        .and_then(|f| f.max_width)
+        == Some(Dimension::Infinity)
+    {
+        return true;
+    }
+    match &node.element {
+        Element::Spacer { .. } | Element::Divider { .. } => true,
+        Element::Progress { kind, .. } | Element::Gauge { kind, .. } => {
+            !matches!(kind, Some(IndicatorKind::Circular))
+        }
+        Element::Hstack { children, .. }
+        | Element::Vstack { children, .. }
+        | Element::Zstack { children, .. } => {
+            children.iter().any(|c| node_expands_horizontally(ctx, c))
+        }
+        Element::Link { child, .. } => node_expands_horizontally(ctx, child),
+        _ => false,
+    }
+}
+
+fn render_node(ctx: &RenderCtx<'_>, node: &Node, axis: ParentAxis) -> Option<AnyElement> {
+    if !is_node_visible(ctx, node) {
+        return None;
     }
 
     let style = ctx.style_of(node.style.as_deref());
+    let expands_h = node_expands_horizontally(ctx, node);
+    let is_button = matches!(&node.element, Element::Button { .. });
+    let is_container = matches!(
+        &node.element,
+        Element::Hstack { .. } | Element::Vstack { .. } | Element::Zstack { .. }
+    );
+    let is_linear_bar = matches!(
+        &node.element,
+        Element::Progress { kind, .. } | Element::Gauge { kind, .. }
+            if !matches!(kind, Some(IndicatorKind::Circular))
+    ) || matches!(&node.element, Element::Divider { .. });
+
+    let has_outer_box = style.is_some_and(|st| {
+        if is_button {
+            st.frame.is_some()
+        } else {
+            st.padding.is_some()
+                || st.frame.is_some()
+                || st.background.is_some()
+                || st.corner_radius.is_some()
+                || st.opacity.is_some()
+        }
+    });
 
     let inner: AnyElement = match &node.element {
         Element::Vstack {
@@ -677,8 +875,17 @@ fn render_node(ctx: &RenderCtx<'_>, node: &Node) -> AnyElement {
                 HorizontalAlignment::Trailing => v = v.items_end(),
                 _ => {}
             }
+            if expands_h {
+                if !has_outer_box && axis == ParentAxis::Horizontal {
+                    v = v.flex_1().min_w(px(0.0));
+                } else {
+                    v = v.w_full();
+                }
+            }
             for child in children {
-                v = v.child(render_node(ctx, child));
+                if let Some(el) = render_node(ctx, child, ParentAxis::Vertical) {
+                    v = v.child(el);
+                }
             }
             v.into_element()
         }
@@ -699,8 +906,17 @@ fn render_node(ctx: &RenderCtx<'_>, node: &Node) -> AnyElement {
                 VerticalAlignment::FirstTextBaseline => v = v.items_baseline(),
                 _ => {}
             }
+            if expands_h {
+                if !has_outer_box && axis == ParentAxis::Horizontal {
+                    v = v.flex_1().min_w(px(0.0));
+                } else {
+                    v = v.w_full();
+                }
+            }
             for child in children {
-                v = v.child(render_node(ctx, child));
+                if let Some(el) = render_node(ctx, child, ParentAxis::Horizontal) {
+                    v = v.child(el);
+                }
             }
             v.into_element()
         }
@@ -709,31 +925,25 @@ fn render_node(ctx: &RenderCtx<'_>, node: &Node) -> AnyElement {
             alignment,
             ..
         } => {
-            let mut v = view().relative();
-            match alignment.unwrap_or(Alignment::Center) {
-                Alignment::Center => v = v.items_center().justify_center(),
-                Alignment::Leading => v = v.items_start().justify_center(),
-                Alignment::Trailing => v = v.items_end().justify_center(),
-                Alignment::Top => v = v.items_center().justify_start(),
-                Alignment::Bottom => v = v.items_center().justify_end(),
-                Alignment::TopLeading => v = v.items_start().justify_start(),
-                Alignment::TopTrailing => v = v.items_end().justify_start(),
-                Alignment::BottomLeading => v = v.items_start().justify_end(),
-                Alignment::BottomTrailing => v = v.items_end().justify_end(),
-                _ => {}
+            let z_align = alignment.unwrap_or(Alignment::Center);
+            let mut v = apply_2d_alignment(view().relative(), z_align);
+            if let Some(frame) = style.and_then(|s| s.frame.as_ref()) {
+                if frame.width.is_some() || frame.max_width.is_some() {
+                    v = v.w_full();
+                }
+                if frame.height.is_some() || frame.max_height.is_some() {
+                    v = v.h_full();
+                }
             }
-            for (i, child) in children.iter().enumerate() {
+            let visible_children: Vec<AnyElement> = children
+                .iter()
+                .filter_map(|c| render_node(ctx, c, ParentAxis::Overlay))
+                .collect();
+            for (i, el) in visible_children.into_iter().enumerate() {
                 if i == 0 {
-                    v = v.child(render_node(ctx, child));
+                    v = v.child(el);
                 } else {
-                    v = v.child(
-                        view()
-                            .absolute()
-                            .inset_0()
-                            .items_center()
-                            .justify_center()
-                            .child(render_node(ctx, child)),
-                    );
+                    v = v.child(apply_2d_alignment(view().absolute().inset_0(), z_align).child(el));
                 }
             }
             v.into_element()
@@ -741,19 +951,31 @@ fn render_node(ctx: &RenderCtx<'_>, node: &Node) -> AnyElement {
         Element::Spacer { min_length, .. } => {
             let mut v = view().flex_1();
             if let Some(ml) = min_length {
-                v = v.min_w(px(*ml as f32)).min_h(px(*ml as f32));
+                match axis {
+                    ParentAxis::Horizontal => v = v.min_w(px(*ml as f32)),
+                    ParentAxis::Vertical => v = v.min_h(px(*ml as f32)),
+                    ParentAxis::Overlay => v = v.min_w(px(*ml as f32)).min_h(px(*ml as f32)),
+                }
             }
             v.into_element()
         }
-        Element::Divider { .. } => view()
-            .w_full()
-            .h(px(1.0))
-            .bg(if ctx.dark_surface {
+        Element::Divider { .. } => {
+            let color = if ctx.dark_surface {
                 rgb(0x27272a).to_hsla()
             } else {
                 theme().border.light
-            })
-            .into_element(),
+            };
+            if axis == ParentAxis::Horizontal && !has_outer_box {
+                view()
+                    .w(px(1.0))
+                    .h_full()
+                    .min_h(px(12.0))
+                    .bg(color)
+                    .into_element()
+            } else {
+                view().w_full().h(px(1.0)).bg(color).into_element()
+            }
+        }
         Element::Text { value, bind, .. } => {
             let content = if let Some(lit) = value {
                 lit.clone()
@@ -792,6 +1014,8 @@ fn render_node(ctx: &RenderCtx<'_>, node: &Node) -> AnyElement {
                 .py_1()
                 .rounded_md()
                 .bg(rgb(0x27272a))
+                .items_center()
+                .justify_center()
                 .child(text(label).text_xs().text_color(rgb(0xd4d4d8)))
                 .into_element()
         }
@@ -823,6 +1047,11 @@ fn render_node(ctx: &RenderCtx<'_>, node: &Node) -> AnyElement {
                 kind.unwrap_or(IndicatorKind::Linear),
                 tint,
                 ctx.dark_surface,
+                if has_outer_box {
+                    ParentAxis::Vertical
+                } else {
+                    axis
+                },
             )
         }
         Element::Gauge {
@@ -848,6 +1077,11 @@ fn render_node(ctx: &RenderCtx<'_>, node: &Node) -> AnyElement {
                 kind.unwrap_or(IndicatorKind::Linear),
                 tint,
                 ctx.dark_surface,
+                if has_outer_box {
+                    ParentAxis::Vertical
+                } else {
+                    axis
+                },
             )
         }
         Element::TimerText {
@@ -880,11 +1114,17 @@ fn render_node(ctx: &RenderCtx<'_>, node: &Node) -> AnyElement {
             let tint = ctx.resolve_color_opt(style.and_then(|s| s.tint.as_ref()));
             let bs = style.and_then(|s| s.button_style);
             let mut b = button()
+                .flex_shrink_0()
+                .flex_row()
+                .items_center()
+                .justify_center()
                 .on_press(move || {
                     shared_simulator().trigger_action(&act_id, &action, None);
                 })
-                .active(|s| s.opacity(0.75))
-                .child(render_node(ctx, child));
+                .active(|s| s.opacity(0.75));
+            if let Some(el) = render_node(ctx, child, ParentAxis::Horizontal) {
+                b = b.child(el);
+            }
             match bs {
                 Some(ButtonStyle::BorderedProminent) => {
                     b = b
@@ -899,6 +1139,20 @@ fn render_node(ctx: &RenderCtx<'_>, node: &Node) -> AnyElement {
                         .opacity(0.18));
                 }
                 _ => {}
+            }
+            if let Some(st) = style {
+                if let Some(pad) = st.padding {
+                    b = apply_padding(b, pad);
+                }
+                if let Some(bg) = ctx.resolve_color_opt(st.background.as_ref()) {
+                    b = b.bg(bg);
+                }
+                if let Some(cr) = resolve_bindable_f64(st.corner_radius.as_ref(), &ctx.act.values) {
+                    b = b.rounded(px(cr as f32));
+                }
+                if let Some(op) = resolve_bindable_f64(st.opacity.as_ref(), &ctx.act.values) {
+                    b = b.opacity(op.clamp(0.0, 1.0) as f32);
+                }
             }
             b.into_element()
         }
@@ -915,46 +1169,52 @@ fn render_node(ctx: &RenderCtx<'_>, node: &Node) -> AnyElement {
                 .resolve_color_opt(style.and_then(|s| s.tint.as_ref()))
                 .unwrap_or_else(|| rgb(0x34c759).to_hsla());
             let track_bg = if on { tint } else { rgb(0x3f3f46).to_hsla() };
-            button()
+            let mut b = button()
+                .flex_shrink_0()
                 .flex_row()
                 .items_center()
+                .justify_center()
                 .gap_2()
                 .on_press(move || {
                     shared_simulator().trigger_action(&act_id, &action, Some(!on));
-                })
-                .child(render_node(ctx, child))
-                .child(
-                    view()
-                        .w(px(36.0))
-                        .h(px(22.0))
-                        .p(px(2.0))
-                        .rounded_full()
-                        .bg(track_bg)
-                        .flex_row()
-                        .items_center()
-                        .style_with(move |s| {
-                            if on {
-                                s.justify_end()
-                            } else {
-                                s.justify_start()
-                            }
-                        })
-                        .child(
-                            view()
-                                .w(px(18.0))
-                                .h(px(18.0))
-                                .rounded_full()
-                                .bg(rgb(0xffffff)),
-                        ),
-                )
-                .into_element()
+                });
+            if let Some(el) = render_node(ctx, child, ParentAxis::Horizontal) {
+                b = b.child(el);
+            }
+            b.child(
+                view()
+                    .w(px(36.0))
+                    .h(px(22.0))
+                    .p(px(2.0))
+                    .rounded_full()
+                    .bg(track_bg)
+                    .flex_row()
+                    .items_center()
+                    .style_with(move |s| {
+                        if on {
+                            s.justify_end()
+                        } else {
+                            s.justify_start()
+                        }
+                    })
+                    .child(
+                        view()
+                            .w(px(18.0))
+                            .h(px(18.0))
+                            .rounded_full()
+                            .bg(rgb(0xffffff)),
+                    ),
+            )
+            .into_element()
         }
-        Element::Link { child, .. } => render_node(ctx, child),
+        Element::Link { child, .. } => return render_node(ctx, child, axis),
         Element::Custom { name, .. } => view()
             .px_2()
             .py_1()
             .rounded_md()
             .bg(rgb(0x27272a))
+            .items_center()
+            .justify_center()
             .child(
                 text(format!("<{name} />"))
                     .text_xs()
@@ -964,73 +1224,131 @@ fn render_node(ctx: &RenderCtx<'_>, node: &Node) -> AnyElement {
         _ => view().into_element(),
     };
 
-    apply_box_style(ctx, inner, style)
+    Some(apply_box_style(
+        ctx,
+        inner,
+        style,
+        axis,
+        expands_h,
+        is_container || is_linear_bar,
+        is_button,
+    ))
 }
 
-fn apply_box_style(ctx: &RenderCtx<'_>, child: AnyElement, style: Option<&AkStyle>) -> AnyElement {
+fn apply_box_style(
+    ctx: &RenderCtx<'_>,
+    child: AnyElement,
+    style: Option<&AkStyle>,
+    axis: ParentAxis,
+    expands_h: bool,
+    stretches_child_width: bool,
+    frame_only: bool,
+) -> AnyElement {
     let Some(st) = style else {
         return child;
     };
-    let has_box = st.padding.is_some()
-        || st.frame.is_some()
-        || st.background.is_some()
-        || st.corner_radius.is_some()
-        || st.opacity.is_some();
+    let has_box = if frame_only {
+        st.frame.is_some()
+    } else {
+        st.padding.is_some()
+            || st.frame.is_some()
+            || st.background.is_some()
+            || st.corner_radius.is_some()
+            || st.opacity.is_some()
+    };
     if !has_box {
         return child;
     }
 
-    let mut wrapper = view();
-    if let Some(pad) = st.padding {
-        match pad {
-            Padding::All(p) => wrapper = wrapper.p(px(p as f32)),
-            Padding::Edges([t, l, b, r]) => {
-                wrapper = wrapper
-                    .pt(px(t as f32))
-                    .pl(px(l as f32))
-                    .pb(px(b as f32))
-                    .pr(px(r as f32));
-            }
-            _ => {}
-        }
+    let mut wrapper = view().flex_col();
+    if !frame_only && let Some(pad) = st.padding {
+        wrapper = apply_padding(wrapper, pad);
     }
+
+    let mut set_width = false;
+    let mut set_flex_h = false;
     if let Some(ref frame) = st.frame {
         if let Some(w) = frame.width {
             wrapper = wrapper.w(px(w as f32));
+            set_width = true;
         }
         if let Some(h) = frame.height {
             wrapper = wrapper.h(px(h as f32));
         }
-        if let Some(mw) = frame.min_width {
+        if let Some(mw) = frame.min_width
+            && mw > 0.0
+        {
             wrapper = wrapper.min_w(px(mw as f32));
         }
-        if let Some(mh) = frame.min_height {
+        if let Some(mh) = frame.min_height
+            && mh > 0.0
+        {
             wrapper = wrapper.min_h(px(mh as f32));
         }
         if let Some(mw) = frame.max_width {
             match mw {
                 Dimension::Points(p) => wrapper = wrapper.max_w(px(p as f32)),
-                Dimension::Infinity => wrapper = wrapper.w_full(),
+                Dimension::Infinity => {
+                    if axis == ParentAxis::Horizontal {
+                        wrapper = wrapper.flex_1().min_w(px(0.0));
+                        set_flex_h = true;
+                    } else {
+                        wrapper = wrapper.w_full();
+                        set_width = true;
+                    }
+                }
                 _ => {}
             }
         }
         if let Some(mh) = frame.max_height {
             match mh {
                 Dimension::Points(p) => wrapper = wrapper.max_h(px(p as f32)),
-                Dimension::Infinity => wrapper = wrapper.h_full(),
+                Dimension::Infinity => {
+                    if axis == ParentAxis::Vertical {
+                        wrapper = wrapper.flex_1().min_h(px(0.0));
+                    } else {
+                        wrapper = wrapper.h_full();
+                    }
+                }
                 _ => {}
             }
         }
     }
-    if let Some(bg) = ctx.resolve_color_opt(st.background.as_ref()) {
-        wrapper = wrapper.bg(bg);
+
+    if expands_h && !set_width && !set_flex_h {
+        if axis == ParentAxis::Horizontal {
+            wrapper = wrapper.flex_1().min_w(px(0.0));
+        } else {
+            wrapper = wrapper.w_full();
+        }
     }
-    if let Some(cr) = resolve_bindable_f64(st.corner_radius.as_ref(), &ctx.act.values) {
-        wrapper = wrapper.rounded(px(cr as f32));
+
+    // SwiftUI frames default to `Alignment::Center`. Preserve cross-axis stretch
+    // for containers/bars that expand horizontally (e.g. an HStack with Spacer
+    // or a linear Progress bar), while still honoring vertical centering.
+    let align = st
+        .frame
+        .as_ref()
+        .and_then(|f| f.alignment)
+        .unwrap_or(Alignment::Center);
+    if stretches_child_width && expands_h {
+        wrapper = apply_vertical_alignment(wrapper.items_stretch(), align);
+    } else {
+        wrapper = apply_2d_alignment(wrapper, align);
     }
-    if let Some(op) = resolve_bindable_f64(st.opacity.as_ref(), &ctx.act.values) {
-        wrapper = wrapper.opacity(op.clamp(0.0, 1.0) as f32);
+
+    if !frame_only {
+        if let Some(bg) = ctx.resolve_color_opt(st.background.as_ref()) {
+            wrapper = wrapper.bg(bg);
+        }
+        if let Some(cr) = resolve_bindable_f64(st.corner_radius.as_ref(), &ctx.act.values) {
+            wrapper = wrapper.rounded(px(cr as f32));
+        }
+        if let Some(op) = resolve_bindable_f64(st.opacity.as_ref(), &ctx.act.values) {
+            wrapper = wrapper.opacity(op.clamp(0.0, 1.0) as f32);
+        }
     }
+
     wrapper.child(child).into_element()
 }
 
@@ -1111,7 +1429,13 @@ fn style_font_size(style: Option<&AkStyle>, values: &BTreeMap<String, Value>) ->
     })
 }
 
-fn render_indicator(frac: f32, kind: IndicatorKind, tint: Hsla, dark: bool) -> AnyElement {
+fn render_indicator(
+    frac: f32,
+    kind: IndicatorKind,
+    tint: Hsla,
+    dark: bool,
+    axis: ParentAxis,
+) -> AnyElement {
     let track = if dark {
         rgb(0x27272a).to_hsla()
     } else {
@@ -1138,20 +1462,25 @@ fn render_indicator(frac: f32, kind: IndicatorKind, tint: Hsla, dark: bool) -> A
             };
             canvas(draw).size(px(22.0)).into_element()
         }
-        _ => view()
-            .w_full()
-            .h(px(6.0))
-            .rounded_full()
-            .bg(track)
-            .overflow_hidden()
-            .child(
-                view()
-                    .h_full()
-                    .rounded_full()
-                    .bg(tint)
-                    .w(relative(frac.clamp(0.0, 1.0))),
-            )
-            .into_element(),
+        _ => {
+            let bar = view()
+                .h(px(6.0))
+                .rounded_full()
+                .bg(track)
+                .overflow_hidden()
+                .child(
+                    view()
+                        .h_full()
+                        .rounded_full()
+                        .bg(tint)
+                        .w(relative(frac.clamp(0.0, 1.0))),
+                );
+            if axis == ParentAxis::Horizontal {
+                bar.flex_1().min_w(px(24.0)).into_element()
+            } else {
+                bar.w_full().into_element()
+            }
+        }
     }
 }
 

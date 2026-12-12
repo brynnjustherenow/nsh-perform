@@ -1,6 +1,7 @@
 ---
 import { getCollection, render } from "astro:content";
 import DemoPanel from "../components/DemoPanel.astro";
+import RealDeviceShowcase from "../components/RealDeviceShowcase.astro";
 import DocsLayout from "../layouts/DocsLayout.astro";
 import { NAV_GROUPS } from "../lib/nav";
 
@@ -38,17 +39,26 @@ const groupLabel = NAV_GROUPS.find((g) => g.id === entry.data.group)?.label ?? "
     <h1 class="m-0 text-[28px] font-semibold tracking-tight text-[var(--fg)] sm:text-[32px]">
       {entry.data.title}
     </h1>
+    {entry.data.subtitle && (
+      <p class="mt-1.5 mb-0 text-[17px] font-medium text-[var(--fg)]">
+        {entry.data.subtitle}
+      </p>
+    )}
     <p class="mt-2.5 mb-0 text-[15px] leading-relaxed text-[var(--fg-muted)]">
       {entry.data.description}
     </p>
   </header>
 
+  {entry.data.realDeviceShowcase && <RealDeviceShowcase variant="doc" />}
+
   {entry.data.demo && (
-    <DemoPanel
-      name={entry.data.demo}
-      defaultDevice={entry.data.defaultDevice ?? "desktop"}
-      rustExample={entry.data.rustExample}
-    />
+    <div id="live-wasm-demo" class="scroll-mt-20">
+      <DemoPanel
+        name={entry.data.demo}
+        defaultDevice={entry.data.defaultDevice ?? "desktop"}
+        rustExample={entry.data.rustExample}
+      />
+    </div>
   )}
 
   <article class="doc-prose">

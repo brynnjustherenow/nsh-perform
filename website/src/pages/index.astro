@@ -1,6 +1,8 @@
 ---
 import { getCollection } from "astro:content";
+import RealDeviceShowcase from "../components/RealDeviceShowcase.astro";
 import DocsLayout from "../layouts/DocsLayout.astro";
+import { highlightCode } from "../lib/demo";
 
 const base = import.meta.env.BASE_URL.endsWith("/")
   ? import.meta.env.BASE_URL
@@ -8,28 +10,100 @@ const base = import.meta.env.BASE_URL.endsWith("/")
 
 const REPO_URL = "https://github.com/brynnjustherenow/nsh-perform";
 
-const components = (await getCollection("docs"))
-  .filter((d) => d.id.startsWith("components/"))
+const companionComponents = (await getCollection("docs"))
+  .filter((d) => d.id.startsWith("components/") && d.id !== "components/live-activity")
   .sort((a, b) => a.data.order - b.data.order);
+
+const heroSnippet = `import { signal } from "nsh";
+import {
+  startLiveActivity, LiveLockScreen, LiveIsland,
+  LiveCompactLeading, LiveCompactTrailing, LiveMinimal,
+  LiveExpandedBottom, LiveRow, LiveSymbol, LiveText, LiveProgress,
+} from "nsh-perform";
+
+const level = signal(0.68);
+
+await startLiveActivity({
+  activityKey: "recording:1",
+  keyline: "green",
+  render: () => (
+    <>
+      <LiveLockScreen>
+        <LiveRow class="gap-3 p-4 items-center">
+          <LiveSymbol name="waveform" variableValue={level()} class="text-green-400" />
+          <LiveText value="离线语音录音" class="text-sm font-semibold text-foreground" />
+        </LiveRow>
+      </LiveLockScreen>
+      <LiveIsland>
+        <LiveCompactLeading>
+          <LiveSymbol name="waveform" class="text-green-400 text-sm" />
+        </LiveCompactLeading>
+        <LiveCompactTrailing>
+          <LiveText value="00:18" class="text-xs tabular-nums text-green-400" />
+        </LiveCompactTrailing>
+        <LiveMinimal>
+          <LiveSymbol name="waveform" class="text-green-400 text-sm" />
+        </LiveMinimal>
+        <LiveExpandedBottom>
+          <LiveProgress value={level()} class="accent-green-400 w-full" />
+        </LiveExpandedBottom>
+      </LiveIsland>
+    </>
+  ),
+});`;
+
+const heroCodeHtml = await highlightCode(heroSnippet, "tsx");
+
+const liveActivityGroups = [
+  {
+    label: "托管与预览",
+    items: "LiveActivityHost · LiveActivityPreview · LiveActivity",
+    desc: "应用根部零像素托管脱离页面的响应式树，内置 Compact / Minimal / Expanded / Lock Screen 交互模拟器。",
+    href: `${base}components/live-activity/#1-托管预览与容器组件`,
+  },
+  {
+    label: "展示区域（Regions）",
+    items: "LiveLockScreen · LiveIsland · LiveCompact* · LiveMinimal · LiveExpanded* · LiveSmall",
+    desc: "覆盖锁屏横幅、紧凑/极简/展开灵动岛以及 Apple Watch / CarPlay 小尺寸区域。",
+    href: `${base}components/live-activity/#2-展示区域组件regions`,
+  },
+  {
+    label: "布局与内容原语",
+    items: "LiveRow · LiveCol · LiveZStack · LiveText · LiveSymbol · LiveProgress · LiveGauge · LiveTimer · LivePath · LiveImage",
+    desc: "用 Tailwind 类名编写栈布局、SF Symbols 可变图标、系统自主计时器、矢量 SVG 与进度环。",
+    href: `${base}components/live-activity/#3-布局原语layout-primitives`,
+  },
+  {
+    label: "交互与条件渲染",
+    items: "LiveButton · LiveToggle · LiveLink · when / ifStale / ifFullscreen",
+    desc: "在锁屏与展开灵动岛内直接触发回调或深链跳转，声明式响应过期态与 StandBy 全屏态。",
+    href: `${base}components/live-activity/#5-交互控制原语interactive-primitives`,
+  },
+];
 ---
 
 <DocsLayout
   title="nsh-perform"
-  description="基于个人项目需求对 nsh-base 的补充组件库（Rust nshm）：Spinner、SpinnerOverlay、Telegram 风格 UndoToast 与 GroupCard。"
+  description="用写tsx组件的方式驱动灵动岛 —— 以 LiveActivity 为核心的 Native Shell (NSH) Rust nshm 扩展库，同时包含 Spinner、UndoToast 与 GroupCard。"
   wide
 >
-  <section class="mx-auto max-w-[760px] pb-14 pt-6 text-center">
+  <!-- Hero -->
+  <section class="mx-auto max-w-[820px] pb-12 pt-4 text-center">
     <div class="mb-5 inline-flex items-center gap-2 rounded-full border border-[var(--border)] bg-[var(--bg-subtle)] px-3 py-1 text-xs text-[var(--fg-muted)]">
       <span class="size-1.5 rounded-full bg-[#22c55e]"></span>
-      <span>基于个人项目需求对 nsh-base 的补充 · Rust nshm</span>
+      <span>Native Shell (NSH) · Rust nshm · LiveActivity &amp; 实用组件</span>
     </div>
 
     <h1 class="m-0 text-4xl font-semibold tracking-tight text-[var(--fg)] sm:text-5xl">
       nsh-perform
     </h1>
 
-    <p class="mx-auto mt-4 max-w-[640px] text-[15.5px] leading-relaxed text-[var(--fg-muted)]">
-      该 crate 是基于个人项目实际需求对{" "}
+    <p class="mx-auto mt-3 text-xl font-medium tracking-tight text-[var(--fg)] sm:text-2xl">
+      用写tsx组件的方式驱动灵动岛
+    </p>
+
+    <p class="mx-auto mt-4 max-w-[660px] text-[15px] leading-relaxed text-[var(--fg-muted)]">
+      以 <strong class="font-medium text-[var(--fg)]">LiveActivity</strong> 为项目重心：直接用熟悉的 NSH TSX / Rust 组件与 Tailwind 类名编排 iOS 灵动岛、锁屏、StandBy 与 Android 实时通知，脱离页面挂载保持响应式，WASM 与桌面端内置交互模拟器；同时沉淀基于{" "}
       <a
         href="https://github.com/longbridge/nsh"
         target="_blank"
@@ -38,15 +112,15 @@ const components = (await getCollection("docs"))
       >
         nsh-base
       </a>{" "}
-      的独立补充，以 Rust <code class="font-mono text-[13px]">nshm</code> 形式沉淀了日常高频但不在官方无样式原语范围内的反馈与分组组件——默认采用主题语义 Token、支持完整样式覆写，同时服务 Rust 与 TSX 应用。
+      的日常高频反馈与分组组件。
     </p>
 
     <div class="mt-7 flex flex-wrap items-center justify-center gap-3">
       <a
-        href={`${base}components/undo-toast/`}
+        href={`${base}components/live-activity/`}
         class="inline-flex h-10 items-center rounded-lg bg-[var(--fg)] px-5 text-sm font-medium text-[var(--bg)] no-underline transition-opacity hover:opacity-90"
       >
-        浏览组件演示 →
+        探索 LiveActivity 与在线模拟 →
       </a>
       <a
         href={`${base}getting-started/`}
@@ -67,37 +141,123 @@ const components = (await getCollection("docs"))
       </a>
     </div>
 
-    <div class="mx-auto mt-8 max-w-[500px] rounded-xl border border-[var(--border)] bg-[var(--bg-subtle)] px-4 py-3 text-left font-mono text-xs text-[var(--fg-muted)]">
+    <div class="mx-auto mt-7 max-w-[580px] rounded-xl border border-[var(--border)] bg-[var(--bg-subtle)] px-4 py-3 text-left font-mono text-xs text-[var(--fg-muted)]">
       <span class="select-none text-[var(--fg-muted)]">$ </span>
-      <span class="text-[var(--fg)]">nsh add github:brynnjustherenow/nsh-perform</span>
+      <span class="text-[var(--fg)]">nsh add github:brynnjustherenow/nsh-perform --features live-activity</span>
     </div>
   </section>
 
-  <section class="grid gap-4 sm:grid-cols-2">
-    {components.map((item) => (
+  <!-- Flagship LiveActivity Spotlight: TSX Code + Real-Device iPhone WebP -->
+  <section class="mb-14">
+    <div class="mb-4 flex flex-wrap items-end justify-between gap-3">
+      <div>
+        <div class="text-xs font-semibold tracking-wider text-[var(--accent)] uppercase">
+          核心能力 · LiveActivity
+        </div>
+        <h2 class="m-0 mt-1 text-2xl font-semibold tracking-tight text-[var(--fg)]">
+          声明式 TSX 写完布局，信号变动自动同步灵动岛
+        </h2>
+      </div>
       <a
-        href={`${base}${item.id}/`}
-        class="group flex flex-col justify-between gap-3 rounded-xl border border-[var(--border)] bg-[var(--bg)] p-5 no-underline transition-colors hover:border-[var(--border-strong)] hover:bg-[var(--bg-subtle)]"
+        href={`${base}components/live-activity/`}
+        class="text-sm font-medium text-[var(--accent)] no-underline hover:underline"
       >
-        <div class="flex flex-col gap-1.5">
-          <div class="flex items-center justify-between gap-2">
-            <h2 class="m-0 text-[16px] font-semibold text-[var(--fg)]">
-              {item.data.title}
-            </h2>
-            {item.data.feature && (
-              <span class="rounded-md border border-[var(--border)] bg-[var(--bg-subtle)] px-1.5 py-0.5 font-mono text-[11px] text-[var(--fg-muted)]">
-                {item.data.feature}
-              </span>
-            )}
-          </div>
-          <p class="m-0 text-[13.5px] leading-relaxed text-[var(--fg-muted)]">
-            {item.data.description}
-          </p>
-        </div>
-        <div class="text-xs font-medium text-[var(--accent)]">
-          查看实时预览与 API →
-        </div>
+        查看完整文档与原语说明 →
       </a>
-    ))}
+    </div>
+
+    <div class="grid items-stretch gap-5 lg:grid-cols-[1.28fr_0.72fr]">
+      <!-- Code card -->
+      <div class="flex flex-col overflow-hidden rounded-2xl border border-[var(--border)] bg-[var(--bg)]">
+        <div class="flex items-center justify-between border-b border-[var(--border)] bg-[var(--bg-subtle)] px-4 py-2.5 text-xs">
+          <span class="font-mono text-[var(--fg-muted)]">startLiveActivity.tsx</span>
+          <span class="rounded border border-[var(--border)] bg-[var(--bg)] px-2 py-0.5 font-mono text-[11px] text-[var(--fg-muted)]">
+            feature: live-activity
+          </span>
+        </div>
+        <div class="hero-code-panel flex-1 overflow-auto">
+          <Fragment set:html={heroCodeHtml} />
+        </div>
+        <div class="grid gap-2 border-t border-[var(--border)] bg-[var(--bg-subtle)] px-4 py-3 text-xs text-[var(--fg-muted)] sm:grid-cols-2">
+          <div><strong class="text-[var(--fg)]">脱离页面挂载</strong>：切换页面后信号仍持续驱动</div>
+          <div><strong class="text-[var(--fg)]">Tailwind 翻译</strong>：复用 <code class="font-mono">nsh_core::tailwind</code> 自适应浅/深色</div>
+          <div><strong class="text-[var(--fg)]">轻量增量更新</strong>：数值走 <code class="font-mono">update_layout</code>，零重建</div>
+          <div><strong class="text-[var(--fg)]">跨端原生 + 模拟</strong>：iOS / Android 直驱，Web / Desktop 可交互预览</div>
+        </div>
+      </div>
+
+      <!-- Real-device iPhone WebP showcase -->
+      <RealDeviceShowcase variant="hero" />
+    </div>
+
+    <!-- LiveActivity Components & Primitives Quick Map -->
+    <div class="mt-5 grid gap-3.5 sm:grid-cols-2 lg:grid-cols-4">
+      {liveActivityGroups.map((card) => (
+        <a
+          href={card.href}
+          class="group flex flex-col justify-between gap-2.5 rounded-xl border border-[var(--border)] bg-[var(--bg)] p-4 no-underline transition-colors hover:border-[var(--border-strong)] hover:bg-[var(--bg-subtle)]"
+        >
+          <div class="flex flex-col gap-1.5">
+            <h3 class="m-0 text-[14.5px] font-semibold text-[var(--fg)]">
+              {card.label}
+            </h3>
+            <p class="m-0 font-mono text-[11.5px] leading-relaxed text-[var(--accent)]">
+              {card.items}
+            </p>
+            <p class="m-0 text-[12.5px] leading-relaxed text-[var(--fg-muted)]">
+              {card.desc}
+            </p>
+          </div>
+          <div class="text-xs font-medium text-[var(--fg-muted)] group-hover:text-[var(--fg)]">
+            查看详情 →
+          </div>
+        </a>
+      ))}
+    </div>
+  </section>
+
+  <!-- Companion UI Components -->
+  <section>
+    <div class="mb-4 flex flex-wrap items-end justify-between gap-3 border-t border-[var(--border)] pt-10">
+      <div>
+        <div class="text-xs font-semibold tracking-wider text-[var(--fg-muted)] uppercase">
+          补充组件 · 基于 nsh-base
+        </div>
+        <h2 class="m-0 mt-1 text-xl font-semibold tracking-tight text-[var(--fg)]">
+          日常高频的反馈、加载与分组列表组件
+        </h2>
+      </div>
+      <span class="text-xs text-[var(--fg-muted)]">
+        默认全部开启，支持按 Cargo feature 单独裁剪
+      </span>
+    </div>
+
+    <div class="grid gap-4 sm:grid-cols-2">
+      {companionComponents.map((item) => (
+        <a
+          href={`${base}${item.id}/`}
+          class="group flex flex-col justify-between gap-3 rounded-xl border border-[var(--border)] bg-[var(--bg)] p-5 no-underline transition-colors hover:border-[var(--border-strong)] hover:bg-[var(--bg-subtle)]"
+        >
+          <div class="flex flex-col gap-1.5">
+            <div class="flex items-center justify-between gap-2">
+              <h3 class="m-0 text-[16px] font-semibold text-[var(--fg)]">
+                {item.data.title}
+              </h3>
+              {item.data.feature && (
+                <span class="rounded-md border border-[var(--border)] bg-[var(--bg-subtle)] px-1.5 py-0.5 font-mono text-[11px] text-[var(--fg-muted)]">
+                  {item.data.feature}
+                </span>
+              )}
+            </div>
+            <p class="m-0 text-[13.5px] leading-relaxed text-[var(--fg-muted)]">
+              {item.data.description}
+            </p>
+          </div>
+          <div class="text-xs font-medium text-[var(--accent)]">
+            查看实时预览与 API →
+          </div>
+        </a>
+      ))}
+    </div>
   </section>
 </DocsLayout>

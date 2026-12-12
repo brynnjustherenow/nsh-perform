@@ -31,3 +31,7 @@ export function readExampleSource(name: string): string | null {
 export function hasPackagedDemo(name: string): boolean {
   return existsSync(resolve(process.cwd(), "public", "play", name, "index.html"));
 }
+
+export function hasPublicMedia(filename: string): boolean {
+  return existsSync(resolve(process.cwd(), "public", "media", filename));
+}

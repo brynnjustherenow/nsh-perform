@@ -20,7 +20,8 @@ use nsh_core::tailwind::{
 use nsh_core::{Color as NshColor, FamilyName, FontVariant, Hsla, TextAlign, prelude::*};
 use serde_json::{Map as JsonMap, Value as JsonValue};
 use taffy::{
-    AlignItemsKeyword, ExpandedDimension, ExpandedLengthPercentage, ExpandedLengthPercentageAuto,
+    AlignContentKeyword, AlignItemsKeyword, ExpandedDimension, ExpandedLengthPercentage,
+    ExpandedLengthPercentageAuto,
 };
 
 use super::types::{
@@ -507,11 +508,15 @@ pub fn translate_style(class: Option<&str>, overrides: &StyleOverrides) -> Trans
             has_frame = true;
         }
 
-        if let (Some(mw), _) = lpa_points_or_full(light_style.layout.min_size.width) {
+        if let (Some(mw), _) = lpa_points_or_full(light_style.layout.min_size.width)
+            && mw > 0.0
+        {
             frame = frame.min_width(mw.clamp(0.0, 1024.0));
             has_frame = true;
         }
-        if let (Some(mh), _) = lpa_points_or_full(light_style.layout.min_size.height) {
+        if let (Some(mh), _) = lpa_points_or_full(light_style.layout.min_size.height)
+            && mh > 0.0
+        {
             frame = frame.min_height(mh.clamp(0.0, 1024.0));
             has_frame = true;
         }
@@ -533,6 +538,70 @@ pub fn translate_style(class: Option<&str>, overrides: &StyleOverrides) -> Trans
             has_frame = true;
         }
 
+        // Stack hints (`gap-*` -> spacing, `items-*` + `justify-*` -> alignment).
+        let gx = lp_points(light_style.layout.gap.width);
+        let gy = lp_points(light_style.layout.gap.height);
+        if let Some(g) = gx.or(gy).filter(|v| *v > 0.0) {
+            out.stack.spacing = Some(g.clamp(0.0, 64.0));
+        }
+
+        let horiz_hint = match light_style.layout.align_items.keyword {
+            AlignItemsKeyword::Start | AlignItemsKeyword::FlexStart => {
+                out.stack.horizontal_alignment = Some(HorizontalAlignment::Leading);
+                out.stack.vertical_alignment = Some(VerticalAlignment::Top);
+                Some(HorizontalAlignment::Leading)
+            }
+            AlignItemsKeyword::Center => {
+                out.stack.horizontal_alignment = Some(HorizontalAlignment::Center);
+                out.stack.vertical_alignment = Some(VerticalAlignment::Center);
+                Some(HorizontalAlignment::Center)
+            }
+            AlignItemsKeyword::End | AlignItemsKeyword::FlexEnd => {
+                out.stack.horizontal_alignment = Some(HorizontalAlignment::Trailing);
+                out.stack.vertical_alignment = Some(VerticalAlignment::Bottom);
+                Some(HorizontalAlignment::Trailing)
+            }
+            AlignItemsKeyword::Baseline => {
+                out.stack.vertical_alignment = Some(VerticalAlignment::FirstTextBaseline);
+                None
+            }
+            _ => None,
+        };
+
+        let vert_hint = match light_style.layout.justify_content.keyword {
+            AlignContentKeyword::Start | AlignContentKeyword::FlexStart => {
+                Some(VerticalAlignment::Top)
+            }
+            AlignContentKeyword::Center => Some(VerticalAlignment::Center),
+            AlignContentKeyword::End | AlignContentKeyword::FlexEnd => {
+                Some(VerticalAlignment::Bottom)
+            }
+            _ => None,
+        };
+
+        if horiz_hint.is_some() || vert_hint.is_some() {
+            let z = match (
+                horiz_hint.unwrap_or(HorizontalAlignment::Center),
+                vert_hint.unwrap_or(VerticalAlignment::Center),
+            ) {
+                (HorizontalAlignment::Leading, VerticalAlignment::Top) => Alignment::TopLeading,
+                (HorizontalAlignment::Center, VerticalAlignment::Top) => Alignment::Top,
+                (HorizontalAlignment::Trailing, VerticalAlignment::Top) => Alignment::TopTrailing,
+                (HorizontalAlignment::Leading, VerticalAlignment::Center) => Alignment::Leading,
+                (HorizontalAlignment::Center, VerticalAlignment::Center) => Alignment::Center,
+                (HorizontalAlignment::Trailing, VerticalAlignment::Center) => Alignment::Trailing,
+                (HorizontalAlignment::Leading, VerticalAlignment::Bottom) => {
+                    Alignment::BottomLeading
+                }
+                (HorizontalAlignment::Center, VerticalAlignment::Bottom) => Alignment::Bottom,
+                (HorizontalAlignment::Trailing, VerticalAlignment::Bottom) => {
+                    Alignment::BottomTrailing
+                }
+                _ => Alignment::Center,
+            };
+            out.stack.z_alignment = Some(z);
+        }
+
         if let Some(fa) = overrides.frame_alignment {
             frame = frame.alignment(fa.into());
             has_frame = true;
@@ -540,34 +609,6 @@ pub fn translate_style(class: Option<&str>, overrides: &StyleOverrides) -> Trans
         if has_frame {
             style = style.frame(frame);
             has_any_style = true;
-        }
-
-        // Stack hints (`gap-*` -> spacing, `items-*` -> alignment).
-        let gx = lp_points(light_style.layout.gap.width);
-        let gy = lp_points(light_style.layout.gap.height);
-        if let Some(g) = gx.or(gy).filter(|v| *v > 0.0) {
-            out.stack.spacing = Some(g.clamp(0.0, 64.0));
-        }
-        match light_style.layout.align_items.keyword {
-            AlignItemsKeyword::Start | AlignItemsKeyword::FlexStart => {
-                out.stack.horizontal_alignment = Some(HorizontalAlignment::Leading);
-                out.stack.vertical_alignment = Some(VerticalAlignment::Top);
-                out.stack.z_alignment = Some(Alignment::TopLeading);
-            }
-            AlignItemsKeyword::Center => {
-                out.stack.horizontal_alignment = Some(HorizontalAlignment::Center);
-                out.stack.vertical_alignment = Some(VerticalAlignment::Center);
-                out.stack.z_alignment = Some(Alignment::Center);
-            }
-            AlignItemsKeyword::End | AlignItemsKeyword::FlexEnd => {
-                out.stack.horizontal_alignment = Some(HorizontalAlignment::Trailing);
-                out.stack.vertical_alignment = Some(VerticalAlignment::Bottom);
-                out.stack.z_alignment = Some(Alignment::BottomTrailing);
-            }
-            AlignItemsKeyword::Baseline => {
-                out.stack.vertical_alignment = Some(VerticalAlignment::FirstTextBaseline);
-            }
-            _ => {}
         }
     } else if let Some(fa) = overrides.frame_alignment {
         style = style.frame(Frame::new().alignment(fa.into()));

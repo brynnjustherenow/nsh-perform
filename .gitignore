@@ -10,5 +10,6 @@ examples/ios-sideload/ios/build/
 examples/ios-sideload/ios/derived/
 examples/ios-sideload/ios/project.yml
 examples/ios-sideload/ios/*.xcodeproj/
+examples/ios-sideload/*.mp4
 *.swp
 .DS_Store

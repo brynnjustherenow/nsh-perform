@@ -1,0 +1,186 @@
+---
+import { hasPublicMedia } from "../lib/demo";
+
+export interface Props {
+  /** Primary animated WebP filename inside `website/public/media/`. */
+  mediaFile?: string;
+  /** Layout context: `"hero"` for homepage spotlight, `"doc"` for component docs page. */
+  variant?: "hero" | "doc";
+}
+
+const { mediaFile = "live-activity-demo.webp", variant = "doc" } = Astro.props;
+
+const base = import.meta.env.BASE_URL.endsWith("/")
+  ? import.meta.env.BASE_URL
+  : `${import.meta.env.BASE_URL}/`;
+
+const hasMedia = hasPublicMedia(mediaFile);
+const mediaSrc = `${base}media/${mediaFile}`;
+---
+
+{variant === "hero" ? (
+  <div class="device-showcase-card flex flex-col items-center justify-between gap-4 rounded-2xl border border-[var(--border)] bg-[var(--bg-subtle)] p-5 sm:p-6">
+    <div class="flex w-full items-center justify-between gap-2 text-xs">
+      <span class="inline-flex items-center gap-1.5 font-medium text-[var(--fg)]">
+        <span class={`size-1.5 rounded-full ${hasMedia ? "bg-[#22c55e]" : "bg-[#f59e0b]"}`}></span>
+        <span>iPhone 真机实拍</span>
+      </span>
+      <span class="rounded-md border border-[var(--border)] bg-[var(--bg)] px-2 py-0.5 font-mono text-[11px] text-[var(--fg-muted)]">
+        {hasMedia ? "WebP · 实机录屏" : "WebP 预留位"}
+      </span>
+    </div>
+
+    <div class="iphone-bezel">
+      {hasMedia ? (
+        <img
+          src={mediaSrc}
+          alt="nsh-perform LiveActivity iPhone 灵动岛真机实拍效果"
+          class="iphone-media"
+          loading="eager"
+          decoding="async"
+        />
+      ) : (
+        <div class="iphone-placeholder">
+          <div class="iphone-island-pill" aria-hidden="true">
+            <span class="iphone-island-wave"></span>
+            <span class="iphone-island-timer">00:18</span>
+          </div>
+          <div class="iphone-placeholder-body">
+            <div class="iphone-placeholder-badge">iOS ActivityKit · 真机演示</div>
+            <p class="iphone-placeholder-title">真机灵动岛效果即将上线</p>
+            <p class="iphone-placeholder-sub">
+              录制 iPhone 实机视频后将转为 WebP 动图展示于此（支持 Compact、Minimal、Expanded 与锁屏实时更新）
+            </p>
+          </div>
+          <div class="iphone-placeholder-dock" aria-hidden="true">
+            <div class="iphone-lock-card">
+              <div class="flex items-center justify-between text-[11px] text-white/90">
+                <span class="font-medium">离线语音录音</span>
+                <span class="font-mono text-[#4ade80]">00:18</span>
+              </div>
+              <div class="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-white/15">
+                <div class="h-full w-2/3 rounded-full bg-[#4ade80]"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+
+    <div class="flex w-full items-center justify-between gap-2 text-xs text-[var(--fg-muted)]">
+      <span>Dynamic Island · Lock Screen · StandBy</span>
+      <a
+        href={`${base}components/live-activity/#live-wasm-demo`}
+        class="font-medium text-[var(--accent)] no-underline hover:underline"
+      >
+        在线交互模拟 →
+      </a>
+    </div>
+  </div>
+) : (
+  <section
+    id="real-device-showcase"
+    class="mb-8 rounded-2xl border border-[var(--border)] bg-[var(--bg-subtle)] p-5 sm:p-6"
+  >
+    <div class="grid items-center gap-6 md:grid-cols-[260px_1fr]">
+      <div class="flex justify-center">
+        <div class="iphone-bezel iphone-bezel-compact">
+          {hasMedia ? (
+            <img
+              src={mediaSrc}
+              alt="nsh-perform LiveActivity iPhone 灵动岛真机实拍效果"
+              class="iphone-media"
+              loading="eager"
+              decoding="async"
+            />
+          ) : (
+            <div class="iphone-placeholder">
+              <div class="iphone-island-pill" aria-hidden="true">
+                <span class="iphone-island-wave"></span>
+                <span class="iphone-island-timer">00:18</span>
+              </div>
+              <div class="iphone-placeholder-body">
+                <div class="iphone-placeholder-badge">WebP 实机录屏预留</div>
+                <p class="iphone-placeholder-title">iPhone 灵动岛真机效果</p>
+                <p class="iphone-placeholder-sub">
+                  放入 <code>public/media/{mediaFile}</code> 后自动替换为动态实拍
+                </p>
+              </div>
+              <div class="iphone-placeholder-dock" aria-hidden="true">
+                <div class="iphone-lock-card">
+                  <div class="flex items-center justify-between text-[10px] text-white/90">
+                    <span class="font-medium">订单 #42 · 配送中</span>
+                    <span class="font-mono text-[#38bdf8]">75%</span>
+                  </div>
+                  <div class="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-white/15">
+                    <div class="h-full w-3/4 rounded-full bg-[#38bdf8]"></div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          )}
+        </div>
+      </div>
+
+      <div class="flex flex-col gap-3">
+        <div class="flex flex-wrap items-center gap-2">
+          <span class="inline-flex items-center gap-1.5 rounded-full border border-[var(--border)] bg-[var(--bg)] px-2.5 py-0.5 text-xs font-medium text-[var(--fg)]">
+            <span class={`size-1.5 rounded-full ${hasMedia ? "bg-[#22c55e]" : "bg-[#f59e0b]"}`}></span>
+            <span>真机实拍效果</span>
+          </span>
+          <span class="font-mono text-xs text-[var(--fg-muted)]">
+            examples/ios-sideload · ActivityKit v2
+          </span>
+        </div>
+
+        <h2 class="m-0 text-lg font-semibold tracking-tight text-[var(--fg)]">
+          一套 TSX 组件树，真机直驱 iOS 灵动岛与锁屏
+        </h2>
+
+        <p class="m-0 text-[13.5px] leading-relaxed text-[var(--fg-muted)]">
+          无需手写 SwiftUI Widget 视图代码——应用层写完声明式{" "}
+          <code class="font-mono text-xs text-[var(--fg)]">LiveLockScreen</code> 与{" "}
+          <code class="font-mono text-xs text-[var(--fg)]">LiveIsland</code>，编译期复用{" "}
+          <code class="font-mono text-xs text-[var(--fg)]">nsh_core::tailwind</code> 生成浅/深自适应样式，通过{" "}
+          <code class="font-mono text-xs text-[var(--fg)]">activitykit</code> 通用 Widget 扩展在 iPhone 真机原生渲染。
+        </p>
+
+        <ul class="m-0 grid list-none gap-1.5 p-0 text-[13px] text-[var(--fg-muted)] sm:grid-cols-2">
+          <li class="flex items-center gap-2">
+            <span class="size-1.5 shrink-0 rounded-full bg-[var(--accent)]"></span>
+            <span>Compact / Minimal / Expanded 全形态</span>
+          </li>
+          <li class="flex items-center gap-2">
+            <span class="size-1.5 shrink-0 rounded-full bg-[var(--accent)]"></span>
+            <span>系统自主跳动 LiveTimer &amp; numericText</span>
+          </li>
+          <li class="flex items-center gap-2">
+            <span class="size-1.5 shrink-0 rounded-full bg-[var(--accent)]"></span>
+            <span>Circular Progress / Gauge / SVG Path</span>
+          </li>
+          <li class="flex items-center gap-2">
+            <span class="size-1.5 shrink-0 rounded-full bg-[var(--accent)]"></span>
+            <span>脱离页面响应式，切后台持续更新</span>
+          </li>
+        </ul>
+
+        <div class="mt-1 flex flex-wrap items-center gap-2.5 text-xs">
+          <a
+            href="#live-wasm-demo"
+            class="inline-flex h-8 items-center rounded-lg bg-[var(--fg)] px-3.5 font-medium text-[var(--bg)] no-underline transition-opacity hover:opacity-90"
+          >
+            体验下方 WASM 模拟器 ↓
+          </a>
+          <a
+            href="https://github.com/brynnjustherenow/nsh-perform/tree/main/examples/ios-sideload"
+            target="_blank"
+            rel="noopener noreferrer"
+            class="inline-flex h-8 items-center rounded-lg border border-[var(--border)] bg-[var(--bg)] px-3 font-medium text-[var(--fg-muted)] no-underline transition-colors hover:border-[var(--border-strong)] hover:text-[var(--fg)]"
+          >
+            真机自签示例源码 ↗
+          </a>
+        </div>
+      </div>
+    </div>
+  </section>
+)}

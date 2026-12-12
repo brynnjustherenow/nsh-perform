@@ -66,6 +66,26 @@ const docUrl = (id: string) => `${base}${id}/`;
 
           <nav class="hidden items-center gap-5 text-[13px] sm:flex">
             <a
+              href={docUrl("components/live-activity")}
+              class={`no-underline transition-colors ${
+                currentSlug === "components/live-activity"
+                  ? "font-medium text-[var(--fg)]"
+                  : "text-[var(--fg-muted)] hover:text-[var(--fg)]"
+              }`}
+            >
+              LiveActivity
+            </a>
+            <a
+              href={docUrl("components/undo-toast")}
+              class={`no-underline transition-colors ${
+                currentSlug.startsWith("components/") && currentSlug !== "components/live-activity"
+                  ? "font-medium text-[var(--fg)]"
+                  : "text-[var(--fg-muted)] hover:text-[var(--fg)]"
+              }`}
+            >
+              组件
+            </a>
+            <a
               href={docUrl("getting-started")}
               class={`no-underline transition-colors ${
                 currentSlug === "getting-started"
@@ -73,17 +93,7 @@ const docUrl = (id: string) => `${base}${id}/`;
                   : "text-[var(--fg-muted)] hover:text-[var(--fg)]"
               }`}
             >
-              文档
-            </a>
-            <a
-              href={docUrl("components/undo-toast")}
-              class={`no-underline transition-colors ${
-                currentSlug.startsWith("components/")
-                  ? "font-medium text-[var(--fg)]"
-                  : "text-[var(--fg-muted)] hover:text-[var(--fg)]"
-              }`}
-            >
-              组件
+              安装与配置
             </a>
             <a
               href={REPO_URL}
