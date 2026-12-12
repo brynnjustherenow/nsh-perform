@@ -9,7 +9,7 @@ homepage = "https://brynnjustherenow.github.io/nsh-perform/"
 readme = "README.md"
 keywords = ["nsh", "nshm", "ui", "spinner", "toast"]
 categories = ["gui"]
-include = ["/Cargo.toml", "/LICENSE", "/README.md", "/src/**"]
+include = ["/Cargo.toml", "/LICENSE-APACHE", "/LICENSE-MIT", "/README.md", "/src/**"]
 
 [workspace]
 
