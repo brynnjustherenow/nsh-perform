@@ -483,7 +483,7 @@ function PresetButton(props: {
 
 function App() {
   void refreshDiagnostics();
-  const insets = safeAreaInsets;
+  const insets = safeAreaInsets();
 
   return (
     <View class="flex-1 bg-background">
@@ -494,8 +494,8 @@ function App() {
         <View
           class="gap-4 px-5"
           style={{
-            paddingTop: Math.max(insets().top + 12, 20),
-            paddingBottom: Math.max(insets().bottom + 24, 32),
+            paddingTop: Math.max((insets().top || 0) + 12, 20),
+            paddingBottom: Math.max((insets().bottom || 0) + 24, 32),
           }}
         >
           <View class="gap-1">
