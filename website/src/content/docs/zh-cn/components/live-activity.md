@@ -77,7 +77,8 @@ rustExample: |
 1. 在应用根部挂载一次 `<LiveActivityHost />`（或在开发与网页预览中直接挂载已自动内嵌 Host 的 `<LiveActivityPreview />`）；
 2. 在任意业务 store、事件回调或后台任务中调用 **`startLiveActivity({ activityKey, render: () => ... })`**；
 3. `render` 返回的组件树**不挂载到任何页面视图中**，但由 NSH 独立的响应式 root 托管——内部的 `signal`、`computed`、`effect` 在页面切换后依然持续响应；
-4. 仅数值或文案变更时自动走轻量级 `update_layout`（支持 `contentTransition="numericText"` 滚动数字），仅当节点结构变动时自动热切换 `replace_layout`，调用 `handle.end()` 后自动销毁响应式 root。
+4. 仅数值或文案变更时自动走轻量级 `update_layout`（支持 `contentTransition="numericText"` 滚动数字），仅当节点结构变动时自动热切换 `replace_layout`，调用 `handle.end()` 后自动销毁响应式 root；
+5. 活动比启动它的应用活得久：应用在活动显示期间被杀，系统会继续画它。启动时为自己的每个 key 调一次 `endLiveActivity(key, "immediate")`，把上一次运行留下的收掉；发起时 key 仍被占着，会先收掉它名下正在显示的，再重新发起。
 
 ## 组件与原语介绍
 
@@ -199,7 +200,7 @@ await handle.end("immediate");
 | 函数 | 说明 |
 | --- | --- |
 | `startLiveActivity(options)` | 启动脱离页面的响应式 Live Activity，返回 `Promise<JsLiveActivityHandle>`。 |
-| `endLiveActivity(activityKey, policy?)` | 按 `activityKey` 结束活动并释放其响应式 root（`policy`: `"default" \| "immediate"`）。 |
+| `endLiveActivity(activityKey, policy?)` | 结束 `activityKey` 名下正在显示的一切：本应用用它发起的活动，以及平台仍在显示的同名活动，比如应用上一次运行被杀时留下的那一枚。启动时为自己的每个 key 调一次。`policy`：`"default" \| "immediate"`。 |
 | `liveActivityCapabilities()` | 查询当前平台、后端名称、是否支持布局与交互动作。 |
 | `liveActivityPermissions()` | 查询系统 Live Activities / 通知权限状态。 |
 | `requestLiveActivityPermissions(kind?)` | 请求系统权限（`"liveActivities" \| "notifications" \| "liveUpdatePromotion"`）。 |

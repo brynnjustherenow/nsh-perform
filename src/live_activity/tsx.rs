@@ -243,12 +243,16 @@ impl LiveActivityModule {
         JsLiveActivityHandle { inner: handle }
     }
 
-    /// Ends and disposes a detached Live Activity by `activityKey`.
+    /// Ends what is shown under `activityKey`: the detached Live Activity this app
+    /// started with that key, and every activity the platform still shows under it —
+    /// including one a previous run of the app left behind (the app was killed while
+    /// it showed, and the system went on drawing it). An app calls this once at
+    /// startup for each of its keys. Returns whether anything was ended.
     pub async fn end_live_activity(
         activity_key: SharedString,
         policy: Option<LiveEndPolicy>,
     ) -> bool {
-        bridge::end_live_activity(activity_key.as_str(), policy)
+        bridge::end_live_activity(activity_key.as_str(), policy).await
     }
 
     /// Queries platform Live Activity capabilities (returns simulator capabilities when simulator mode is active).

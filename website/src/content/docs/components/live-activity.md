@@ -77,7 +77,8 @@ Once the `live-activity` Cargo feature is enabled, all components and imperative
 1. Mount `<LiveActivityHost />` once at the app root (or mount `<LiveActivityPreview />`, which automatically embeds the Host, directly in development and web previews);
 2. Call **`startLiveActivity({ activityKey, render: () => ... })`** from any business store, event callback, or background task;
 3. The component tree returned by `render` is **never mounted into any page view**, but is hosted by an isolated NSH reactive root — the `signal`, `computed`, and `effect` inside keep reacting after page navigation;
-4. Value or text-only changes automatically take the lightweight `update_layout` path (supporting rolling digits via `contentTransition="numericText"`), `replace_layout` is hot-switched automatically only when the node structure changes, and the reactive root is disposed automatically after `handle.end()` is called.
+4. Value or text-only changes automatically take the lightweight `update_layout` path (supporting rolling digits via `contentTransition="numericText"`), `replace_layout` is hot-switched automatically only when the node structure changes, and the reactive root is disposed automatically after `handle.end()` is called;
+5. An activity outlives the app that started it: when the app is killed while one shows, the system goes on drawing it. Call `endLiveActivity(key, "immediate")` once at startup for each of your keys, which ends what an earlier run left; a start under a key that is still taken ends what is shown under it and starts over.
 
 ## Components & Primitives
 
@@ -199,7 +200,7 @@ await handle.end("immediate");
 | Function | Description |
 | --- | --- |
 | `startLiveActivity(options)` | Starts a reactive Live Activity detached from any page and returns `Promise<JsLiveActivityHandle>`. |
-| `endLiveActivity(activityKey, policy?)` | Ends the activity by `activityKey` and disposes its reactive root (`policy`: `"default" \| "immediate"`). |
+| `endLiveActivity(activityKey, policy?)` | Ends what is shown under `activityKey`: the activity this app started with it, and any the platform still shows under it, such as one a previous run of the app left behind. Call it once at startup for each of your keys. `policy`: `"default" \| "immediate"`. |
 | `liveActivityCapabilities()` | Queries the current platform, backend name, and whether layouts and interactive actions are supported. |
 | `liveActivityPermissions()` | Queries the system Live Activities / notification permission state. |
 | `requestLiveActivityPermissions(kind?)` | Requests system permission (`"liveActivities" \| "notifications" \| "liveUpdatePromotion"`). |

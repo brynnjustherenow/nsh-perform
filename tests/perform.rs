@@ -717,10 +717,11 @@ mod live_activity_tests {
     use super::*;
     use nsh_perform::live_activity::{
         LiveActivityStartOptions, LiveEndPolicy, LivePresentationMode, LiveToggleChangeEvent,
-        live_activity_host, live_activity_preview, live_button, live_col, live_compact_leading,
-        live_compact_trailing, live_expanded_bottom, live_expanded_leading, live_expanded_trailing,
-        live_island, live_lock_screen, live_minimal, live_progress, live_row, live_spacer,
-        live_symbol, live_text, live_toggle, shared_simulator, start_live_activity,
+        end_live_activity, live_activity_host, live_activity_preview, live_button, live_col,
+        live_compact_leading, live_compact_trailing, live_expanded_bottom, live_expanded_leading,
+        live_expanded_trailing, live_island, live_lock_screen, live_minimal, live_progress,
+        live_row, live_spacer, live_symbol, live_text, live_toggle, set_simulator_mode,
+        shared_simulator, start_live_activity,
     };
 
     #[test]
@@ -975,6 +976,72 @@ mod live_activity_tests {
                 .snapshot_for(Some("test:rec-1"))
                 .is_none()
         );
+        Ok(())
+    }
+
+    /// Ending by key, with nothing of this engine under it: only the simulator is up
+    /// (`set_simulator_mode`), so the host has nothing to end and the call is about what the
+    /// platform still shows.
+    #[component]
+    fn EndByKeyHarness() -> impl IntoElement {
+        let status = signal(SharedString::from("idle"));
+        view()
+            .flex_1()
+            .child(text(move || status.get()))
+            .child(live_activity_host())
+            .child(
+                button()
+                    .on_press(move || {
+                        spawn(async move {
+                            let ended =
+                                end_live_activity("test:leftover", Some(LiveEndPolicy::Immediate))
+                                    .await;
+                            status.set(if ended { "ended:true" } else { "ended:false" }.into());
+                        });
+                    })
+                    .child(text("EndByKey")),
+            )
+    }
+
+    #[test]
+    fn ending_by_key_also_ends_what_an_earlier_run_left_showing() -> Result<(), String> {
+        set_simulator_mode(true);
+        // What an earlier run of the app left: an activity under the key, with nothing of
+        // this engine behind it. (Not `clear()`: the simulator is one for every test, and
+        // another test's activity may be up.)
+        shared_simulator()
+            .sim_start_layout(
+                "test:leftover".to_owned(),
+                activitykit::contract::LayoutRegions::new(activitykit::layout::vstack([
+                    activitykit::layout::text("Left over"),
+                ])),
+                std::collections::BTreeMap::new(),
+                std::collections::BTreeMap::new(),
+                0,
+                None,
+            )
+            .map_err(|(_, message)| message)?;
+        assert!(
+            shared_simulator()
+                .snapshot_for(Some("test:leftover"))
+                .is_some()
+        );
+
+        let mut app = Headless::start(desktop_config::<EndByKeyHarness>()).unwrap();
+        app.wait_for("EndByKey")?;
+        app.press("EndByKey")?;
+        app.wait_for("text:ended:true")?;
+        assert!(
+            shared_simulator()
+                .snapshot_for(Some("test:leftover"))
+                .is_none(),
+            "the activity an earlier run left must be ended"
+        );
+
+        // Nothing left under the key: there is nothing to end.
+        app.press("EndByKey")?;
+        app.wait_for("text:ended:false")?;
+        set_simulator_mode(false);
         Ok(())
     }
 

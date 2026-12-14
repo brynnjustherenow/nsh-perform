@@ -37,9 +37,10 @@ pub mod tsx;
 pub mod types;
 
 pub use bridge::{
-    LiveActivityHandle, LiveActivityStartOptions, capabilities, end_live_activity, inspect_json,
-    is_simulator_active, list_activities, open_promotion_settings, permissions,
-    request_permissions, set_simulator_mode, start_live_activity, sync_events, write_image,
+    LiveActivityHandle, LiveActivityStartOptions, capabilities, end_live_activity,
+    end_shown_activities, inspect_json, is_simulator_active, list_activities,
+    open_promotion_settings, permissions, request_permissions, set_simulator_mode,
+    start_live_activity, sync_events, write_image,
 };
 pub use components::{
     LiveActivity, LiveActivityElement, LiveActivityEvent, LiveActivityHost,

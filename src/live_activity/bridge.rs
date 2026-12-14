@@ -343,8 +343,11 @@ pub(crate) fn register_host_entry(
     }
 }
 
-/// Ends and disposes a detached Live Activity by `activity_key`.
-pub fn end_live_activity(activity_key: &str, policy: Option<LiveEndPolicy>) -> bool {
+/// Ends and disposes a detached Live Activity by `activity_key`, and ends what the
+/// platform still shows under that key — also an activity a previous run of the app
+/// left (the app was killed while it was up, and iOS keeps drawing it). So an app
+/// calls this once at startup for each of its keys. Returns whether anything was ended.
+pub async fn end_live_activity(activity_key: &str, policy: Option<LiveEndPolicy>) -> bool {
     let store_sig = host_store_signal();
     let removed = store_sig.with(|store| {
         let mut entries = store.entries.borrow_mut();
@@ -366,7 +369,72 @@ pub fn end_live_activity(activity_key: &str, policy: Option<LiveEndPolicy>) -> b
             s.version.set(s.version.get().wrapping_add(1));
         });
     }
-    removed
+    let orphans =
+        end_shown_activities(activity_key, policy == Some(LiveEndPolicy::Immediate)).await;
+    removed || orphans > 0
+}
+
+/// Ends every Live Activity the platform still shows under `activity_key`, whether or
+/// not this engine started it, and returns how many were running and are now ended.
+///
+/// An activity outlives the app that started it: the system draws it, so it is still
+/// there after the app was killed while it showed — a clock that went on counting, a
+/// "recording" that is not. [`end_live_activity`] calls this; an app calls that at
+/// startup, and the controller calls this when a start under a taken key answers
+/// `CONFLICT` ([`LiveActivityController::do_start`]).
+pub async fn end_shown_activities(activity_key: &str, immediate: bool) -> usize {
+    let mut ended = 0;
+    if is_simulator_active(None) {
+        let sim = shared_simulator();
+        let ids: Vec<String> = sim
+            .snapshot_activities()
+            .into_iter()
+            .filter(|activity| {
+                activity.activity_key == activity_key
+                    && !matches!(
+                        activity.state,
+                        LiveActivityPhase::Ended | LiveActivityPhase::Dismissed
+                    )
+            })
+            .map(|activity| activity.id)
+            .collect();
+        for id in ids {
+            if sim.sim_end_layout(&id, immediate).is_ok() {
+                ended += 1;
+            }
+        }
+        return ended;
+    }
+    #[cfg(not(target_arch = "wasm32"))]
+    {
+        let Ok(native) = NativeLiveActivity::builder().build() else {
+            return ended;
+        };
+        let Ok(records) = native.list_layout().await else {
+            return ended;
+        };
+        for record in records {
+            if record.activity_key != activity_key
+                || matches!(
+                    record.state,
+                    ActivityState::Ended | ActivityState::Dismissed
+                )
+            {
+                continue;
+            }
+            let input = if immediate {
+                LayoutEndInput::immediate(&record.id)
+            } else {
+                LayoutEndInput::new(&record.id)
+            };
+            if native.end_layout(input).await.is_ok() {
+                ended += 1;
+            }
+        }
+    }
+    #[cfg(target_arch = "wasm32")]
+    let _ = (activity_key, immediate);
+    ended
 }
 
 /// Handle returned by [`start_live_activity`] / TSX `startLiveActivity`.
@@ -787,32 +855,18 @@ impl LiveActivityController {
             }
             #[cfg(not(target_arch = "wasm32"))]
             ActiveClient::Native(native) => {
-                let mut snap = LayoutSnapshot::new(0, compiled.values.clone());
-                snap.stale_at = self.options.stale_at;
-                snap.relevance = self.options.relevance;
-
-                let mut input = LayoutStartInput::new(
-                    self.options.activity_key.as_str(),
-                    compiled.layout,
-                    snap,
-                );
-                input.fallback = super::simulator::map_fallback(self.options.fallback);
-                if !compiled.styles.is_empty() {
-                    input.styles = Some(compiled.styles);
-                }
-                if self.options.push_token {
-                    input.push = Some(LayoutPush::Token);
-                }
-                if self.options.transient {
-                    input.ios = Some(IosOptions::new(true));
-                }
-                input.android = Some(AndroidOptions::new(match self.options.android_visibility {
-                    LiveAndroidVisibility::Public => AndroidVisibility::Public,
-                    LiveAndroidVisibility::Private => AndroidVisibility::Private,
-                    LiveAndroidVisibility::Secret => AndroidVisibility::Secret,
-                }));
-
-                match native.start_layout(input).await {
+                // The key may be taken by an activity this engine did not start: one that an
+                // earlier run of the app left showing. End what is shown under the key and start
+                // over, once.
+                let outcome = match native.start_layout(self.start_input(&compiled)).await {
+                    Ok(record) => Ok(record),
+                    Err(err) if err.code == "CONFLICT" => {
+                        end_shown_activities(self.options.activity_key.as_str(), true).await;
+                        native.start_layout(self.start_input(&compiled)).await
+                    }
+                    Err(err) => Err(err),
+                };
+                match outcome {
                     Ok(record) => {
                         let phase = map_la_state(record.state);
                         let mut st = self.state.borrow_mut();
@@ -844,6 +898,36 @@ impl LiveActivityController {
                 }
             }
         }
+    }
+
+    /// The start request for a compiled tree, as this activity's options ask for it.
+    #[cfg(not(target_arch = "wasm32"))]
+    fn start_input(&self, compiled: &CompiledActivity) -> LayoutStartInput {
+        let mut snap = LayoutSnapshot::new(0, compiled.values.clone());
+        snap.stale_at = self.options.stale_at;
+        snap.relevance = self.options.relevance;
+
+        let mut input = LayoutStartInput::new(
+            self.options.activity_key.as_str(),
+            compiled.layout.clone(),
+            snap,
+        );
+        input.fallback = super::simulator::map_fallback(self.options.fallback);
+        if !compiled.styles.is_empty() {
+            input.styles = Some(compiled.styles.clone());
+        }
+        if self.options.push_token {
+            input.push = Some(LayoutPush::Token);
+        }
+        if self.options.transient {
+            input.ios = Some(IosOptions::new(true));
+        }
+        input.android = Some(AndroidOptions::new(match self.options.android_visibility {
+            LiveAndroidVisibility::Public => AndroidVisibility::Public,
+            LiveAndroidVisibility::Private => AndroidVisibility::Private,
+            LiveAndroidVisibility::Secret => AndroidVisibility::Secret,
+        }));
+        input
     }
 
     async fn do_update(&self, id: &str, next_rev: u64, compiled: CompiledActivity) {
