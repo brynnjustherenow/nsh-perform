@@ -1,6 +1,6 @@
 [package]
 name = "nsh-perform"
-version = "0.2.1"
+version = "0.2.2"
 edition = "2024"
 license = "Apache-2.0 OR MIT"
 description = "Personal-project supplement to nsh-base: Spinner, SpinnerOverlay, Telegram-style UndoToast, GroupCard, and declarative Dynamic Island / Live Activity components for Native Shell (NSH) apps, in Rust and TSX."
