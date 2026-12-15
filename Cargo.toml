@@ -1,6 +1,6 @@
 [package]
 name = "nsh-perform"
-version = "0.1.0"
+version = "0.2.1"
 edition = "2024"
 license = "Apache-2.0 OR MIT"
 description = "Personal-project supplement to nsh-base: Spinner, SpinnerOverlay, Telegram-style UndoToast, GroupCard, and declarative Dynamic Island / Live Activity components for Native Shell (NSH) apps, in Rust and TSX."
@@ -17,17 +17,14 @@ include = ["/Cargo.toml", "/LICENSE-APACHE", "/LICENSE-MIT", "/README.md", "/src
 name = "nsh_perform"
 
 [features]
-default = ["spinner", "undo-toast", "group-card"]
-# Vector loading spinner & view loading overlay.
-spinner = ["dep:nsh-base"]
-# Telegram-style undo toast, toaster overlay, and exactly-once undo/commit lifecycle.
-undo-toast = ["dep:nsh-base"]
-# iOS/macOS-style grouped card container with automatic row dividers and rows.
-group-card = ["dep:nsh-base"]
+# Spinner, UndoToast and GroupCard are one unit without features of their own:
+# a TSX app's web runtime links only the components it imports, and a component
+# registered under a Cargo feature could not be split off (see `native` in
+# lib.rs).
 # Declarative Live Activities: Dynamic Island / Lock Screen (iOS ActivityKit),
 # Android Live Updates, and interactive simulator backend for Web/Desktop.
+# Adds them to the supplementary components.
 live-activity = [
-    "dep:nsh-base",
     "dep:activitykit",
     "dep:liveactivity",
     "dep:log",
@@ -36,10 +33,13 @@ live-activity = [
     "dep:svgtypes",
     "dep:taffy",
 ]
+# LiveActivity alone: the supplementary components are not built, also when
+# `live-activity` is on too (as with `--all-features`).
+liveactivity-only = ["live-activity"]
 
 [dependencies]
 nsh-core = ">=0.8"
-nsh-base = { version = ">=0.8", default-features = false, optional = true }
+nsh-base = { version = ">=0.8", default-features = false }
 activitykit = { version = "1.1", optional = true }
 log = { version = "0.4", optional = true }
 serde = { version = "1", features = ["derive"], optional = true }
@@ -55,6 +55,11 @@ nsh-core = { version = ">=0.8", features = ["declarations"] }
 nsh-base = { version = ">=0.8", default-features = false }
 nsh-engine = { version = ">=0.8", default-features = false }
 nsh-testing = { version = ">=0.8", default-features = false }
+
+[package.metadata.docs.rs]
+# docs.rs builds with every feature, which is `liveactivity-only`: document the
+# whole crate instead.
+features = ["live-activity"]
 
 [package.metadata.nsh.features.live-activity.ios]
 linkerArgs = ["-Wl,-rpath,/usr/lib/swift"]

@@ -1,6 +1,7 @@
 # Live Activity Native Setup (iOS ActivityKit & Android Live Updates)
 
-`nsh-perform` (`feature = "live-activity"`) compiles your declarative NSH components into the
+`nsh-perform` (`feature = "live-activity"`, or `"liveactivity-only"` for LiveActivity
+without the supplementary components) compiles your declarative NSH components into the
 [`liveactivity`](https://crates.io/crates/liveactivity) v2 layout contract
 (`activitykit` on iOS, `liveupdate` on Android) and falls back to the built-in
 interactive `SimulatorBackend` on Web (`wasm32`) and Desktop previews.
@@ -32,6 +33,9 @@ Or in `nsh.json`:
 [dependencies]
 nsh-perform = { git = "https://github.com/brynnjustherenow/nsh-perform", features = ["live-activity"] }
 ```
+
+Use `liveactivity-only` instead of `live-activity` to get LiveActivity without the
+supplementary components (`Spinner`, `UndoToast`, `GroupCard`).
 
 `nsh-perform` automatically contributes `NSSupportsLiveActivities = true` to
 iOS `Info.plist` via `[package.metadata.nsh.features.live-activity.ios.infoPlist]`.

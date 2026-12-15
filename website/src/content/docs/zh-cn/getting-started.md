@@ -12,31 +12,38 @@ order: 1
 ## 在 TSX / Mixed 应用中安装
 
 ```sh
-# 启用核心 LiveActivity（灵动岛 / 锁屏实时活动）与默认补充组件
+# 补充组件 + LiveActivity（灵动岛 / 锁屏实时活动）
 nsh add github:brynnjustherenow/nsh-perform --features live-activity
 
-# 或仅安装默认的 UI 补充组件（Spinner / UndoToast / GroupCard）
+# 只要 UI 补充组件（Spinner / UndoToast / GroupCard）
 nsh add github:brynnjustherenow/nsh-perform
 
-# 按需裁剪 Cargo features
-nsh add github:brynnjustherenow/nsh-perform --features live-activity,undo-toast
+# 只要 LiveActivity
+nsh add github:brynnjustherenow/nsh-perform --features liveactivity-only
 ```
 
 ## 在纯 Rust 应用中安装
 
 ```toml
 [dependencies]
-nsh-perform = { git = "https://github.com/brynnjustherenow/nsh-perform", features = ["live-activity"] }
+# 三选一：
+nsh-perform = { git = "https://github.com/brynnjustherenow/nsh-perform" }                                              # 补充组件
+nsh-perform = { git = "https://github.com/brynnjustherenow/nsh-perform", features = ["live-activity"] }     # 补充组件 + LiveActivity
+nsh-perform = { git = "https://github.com/brynnjustherenow/nsh-perform", features = ["liveactivity-only"] }  # 仅 LiveActivity
 ```
 
 ## Cargo Features
 
-| Feature | 默认开启 | 导出组件与函数 |
+Web 会按需引入。原生应用通过 Cargo feature 选择内容：
+
+| Cargo features | 补充组件 | LiveActivity |
 | --- | --- | --- |
-| `live-activity` | 否（按需显式开启） | `startLiveActivity`、`LiveActivityHost`、`LiveActivityPreview`、`LiveActivity`、`LiveLockScreen`、`LiveIsland`、`LiveCompactLeading`/`Trailing`、`LiveMinimal`、`LiveExpanded*`、`LiveSmall`、`LiveRow`/`LiveCol`/`LiveZStack`/`LiveSpacer`/`LiveDivider`、`LiveText`/`LiveSymbol`/`LiveImage`/`LivePath`/`LiveProgress`/`LiveGauge`/`LiveTimer`、`LiveButton`/`LiveToggle`/`LiveLink` 与服务/模拟器函数 |
-| `spinner` | 是 | `Spinner`、`SpinnerOverlay`、`SpinnerTone` |
-| `undo-toast` | 是 | `UndoToast`、`UndoToaster`、`UndoToastOptions`、`UndoProgressVariant`、`undoToast`、`triggerUndoToast`、`commitUndoToast`、`cancelUndoToast`、`flushUndoToasts` |
-| `group-card` | 是 | `GroupCard`、`GroupCardRow` |
+| 不开启 | ✓ | — |
+| `live-activity` | ✓ | ✓ |
+| `liveactivity-only` | — | ✓ |
+
+- 补充组件：`Spinner`、`SpinnerOverlay`、`SpinnerTone`、`UndoToast`、`UndoToaster`、`UndoToastOptions`、`UndoProgressVariant`、`undoToast`、`triggerUndoToast`、`commitUndoToast`、`cancelUndoToast`、`flushUndoToasts`、`GroupCard`、`GroupCardRow`
+- LiveActivity：`startLiveActivity`、`LiveActivityHost`、`LiveActivityPreview`、`LiveActivity`、`LiveLockScreen`、`LiveIsland`、`LiveCompactLeading`/`Trailing`、`LiveMinimal`、`LiveExpanded*`、`LiveSmall`、`LiveRow`/`LiveCol`/`LiveZStack`/`LiveSpacer`/`LiveDivider`、`LiveText`/`LiveSymbol`/`LiveImage`/`LivePath`/`LiveProgress`/`LiveGauge`/`LiveTimer`、`LiveButton`/`LiveToggle`/`LiveLink` 与服务/模拟器函数
 
 ## 主题与样式覆写
 

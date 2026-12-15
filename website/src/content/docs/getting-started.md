@@ -12,31 +12,38 @@ Source repository: [github.com/brynnjustherenow/nsh-perform](https://github.com/
 ## Install in a TSX / Mixed App
 
 ```sh
-# Enable the core LiveActivity (Dynamic Island / Lock Screen Live Activities) and the default supplementary components
+# The supplementary components and LiveActivity (Dynamic Island / Lock Screen Live Activities)
 nsh add github:brynnjustherenow/nsh-perform --features live-activity
 
-# Or install only the default UI supplementary components (Spinner / UndoToast / GroupCard)
+# The UI supplementary components alone (Spinner / UndoToast / GroupCard)
 nsh add github:brynnjustherenow/nsh-perform
 
-# Trim Cargo features as needed
-nsh add github:brynnjustherenow/nsh-perform --features live-activity,undo-toast
+# LiveActivity alone
+nsh add github:brynnjustherenow/nsh-perform --features liveactivity-only
 ```
 
 ## Install in a Pure Rust App
 
 ```toml
 [dependencies]
-nsh-perform = { git = "https://github.com/brynnjustherenow/nsh-perform", features = ["live-activity"] }
+# Pick one:
+nsh-perform = { git = "https://github.com/brynnjustherenow/nsh-perform" }                                              # supplementary components
+nsh-perform = { git = "https://github.com/brynnjustherenow/nsh-perform", features = ["live-activity"] }     # + LiveActivity
+nsh-perform = { git = "https://github.com/brynnjustherenow/nsh-perform", features = ["liveactivity-only"] }  # LiveActivity only
 ```
 
 ## Cargo Features
 
-| Feature | On by default | Exported components & functions |
+On the web, an app bundles only the components it imports. A native app gets what its Cargo features select:
+
+| Cargo features | Supplementary components | LiveActivity |
 | --- | --- | --- |
-| `live-activity` | No (opt in explicitly) | `startLiveActivity`, `LiveActivityHost`, `LiveActivityPreview`, `LiveActivity`, `LiveLockScreen`, `LiveIsland`, `LiveCompactLeading`/`Trailing`, `LiveMinimal`, `LiveExpanded*`, `LiveSmall`, `LiveRow`/`LiveCol`/`LiveZStack`/`LiveSpacer`/`LiveDivider`, `LiveText`/`LiveSymbol`/`LiveImage`/`LivePath`/`LiveProgress`/`LiveGauge`/`LiveTimer`, `LiveButton`/`LiveToggle`/`LiveLink`, and the service / simulator functions |
-| `spinner` | Yes | `Spinner`, `SpinnerOverlay`, `SpinnerTone` |
-| `undo-toast` | Yes | `UndoToast`, `UndoToaster`, `UndoToastOptions`, `UndoProgressVariant`, `undoToast`, `triggerUndoToast`, `commitUndoToast`, `cancelUndoToast`, `flushUndoToasts` |
-| `group-card` | Yes | `GroupCard`, `GroupCardRow` |
+| none | ✓ | — |
+| `live-activity` | ✓ | ✓ |
+| `liveactivity-only` | — | ✓ |
+
+- Supplementary components: `Spinner`, `SpinnerOverlay`, `SpinnerTone`, `UndoToast`, `UndoToaster`, `UndoToastOptions`, `UndoProgressVariant`, `undoToast`, `triggerUndoToast`, `commitUndoToast`, `cancelUndoToast`, `flushUndoToasts`, `GroupCard`, `GroupCardRow`
+- LiveActivity: `startLiveActivity`, `LiveActivityHost`, `LiveActivityPreview`, `LiveActivity`, `LiveLockScreen`, `LiveIsland`, `LiveCompactLeading`/`Trailing`, `LiveMinimal`, `LiveExpanded*`, `LiveSmall`, `LiveRow`/`LiveCol`/`LiveZStack`/`LiveSpacer`/`LiveDivider`, `LiveText`/`LiveSymbol`/`LiveImage`/`LivePath`/`LiveProgress`/`LiveGauge`/`LiveTimer`, `LiveButton`/`LiveToggle`/`LiveLink`, and the service / simulator functions
 
 ## Theme & Style Overrides
 

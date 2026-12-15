@@ -9,31 +9,43 @@
 
 ## Core Capabilities
 
-- **`LiveActivity` / Dynamic Island component set** (`feature = "live-activity"`): built on `activitykit` / `liveactivity`, it composes the iOS Dynamic Island, Lock Screen, StandBy, Apple Watch / CarPlay, and Android Live Updates with declarative NSH components and Tailwind classes. `startLiveActivity({ activityKey, render: () => ... })` mounts detached from any page while keeping NSH reactivity, reuses `nsh_core::tailwind` directly to generate light/dark adaptive colors automatically, and ships a built-in interactive simulator on WASM and desktop (`<LiveActivityPreview />`).
+- **`LiveActivity` / Dynamic Island component set** (`feature = "live-activity"`, or `"liveactivity-only"` for it alone): built on `activitykit` / `liveactivity`, it composes the iOS Dynamic Island, Lock Screen, StandBy, Apple Watch / CarPlay, and Android Live Updates with declarative NSH components and Tailwind classes. `startLiveActivity({ activityKey, render: () => ... })` mounts detached from any page while keeping NSH reactivity, reuses `nsh_core::tailwind` directly to generate light/dark adaptive colors automatically, and ships a built-in interactive simulator on WASM and desktop (`<LiveActivityPreview />`).
 
-## Supplementary Components (built on `nsh-base`, all on by default, trimmable via Cargo features)
+## Supplementary Components (built on `nsh-base`)
 
-- **`Spinner`** / **`SpinnerOverlay`** (`spinner`): a vector `Canvas` loading indicator rotated on the native UI thread, and a content-block loading overlay that wraps any content block.
-- **`UndoToast`** / **`UndoToaster`** (`undo-toast`): a Telegram-style concentric fully-rounded capsule (circular countdown ring + whole-second readout on the left, plain-text accent-colored Undo on the right), guaranteeing that `onUndo` / `onCommit` are strictly mutually exclusive and run at most once.
-- **`GroupCard`** / **`GroupCardRow`** (`group-card`): an iOS / macOS-style grouped list container that automatically inserts 1pt dividers between rows (no manual `isLast`), with matching standard interactive / single-select row components.
+- **`Spinner`** / **`SpinnerOverlay`**: a vector `Canvas` loading indicator rotated on the native UI thread, and a content-block loading overlay that wraps any content block.
+- **`UndoToast`** / **`UndoToaster`**: a Telegram-style concentric fully-rounded capsule (circular countdown ring + whole-second readout on the left, plain-text accent-colored Undo on the right), guaranteeing that `onUndo` / `onCommit` are strictly mutually exclusive and run at most once.
+- **`GroupCard`** / **`GroupCardRow`**: an iOS / macOS-style grouped list container that automatically inserts 1pt dividers between rows (no manual `isLast`), with matching standard interactive / single-select row components.
 
 ## Installation
+
+On the web, an app bundles only the components it imports. A native app gets what its Cargo features select:
+
+- Default features: the supplementary components.
+- `live-activity`: the supplementary components and LiveActivity (Dynamic Island and Live Updates).
+- `liveactivity-only`: LiveActivity only.
 
 ### TSX / mixed NSH app
 
 ```sh
-# Enable the core LiveActivity and the default components
+# The supplementary components and LiveActivity
 nsh add github:brynnjustherenow/nsh-perform --features live-activity
 
-# Or specify Cargo features as needed
-nsh add github:brynnjustherenow/nsh-perform --features spinner,undo-toast
+# The supplementary components alone
+nsh add github:brynnjustherenow/nsh-perform
+
+# LiveActivity alone
+nsh add github:brynnjustherenow/nsh-perform --features liveactivity-only
 ```
 
 ### Pure Rust NSH app
 
 ```toml
 [dependencies]
-nsh-perform = { git = "https://github.com/brynnjustherenow/nsh-perform", features = ["live-activity"] }
+# Pick one:
+nsh-perform = { git = "https://github.com/brynnjustherenow/nsh-perform" }                                              # supplementary components
+nsh-perform = { git = "https://github.com/brynnjustherenow/nsh-perform", features = ["live-activity"] }     # + LiveActivity
+nsh-perform = { git = "https://github.com/brynnjustherenow/nsh-perform", features = ["liveactivity-only"] }  # LiveActivity only
 ```
 
 ## Quick Start
@@ -156,10 +168,12 @@ Each capability has its own standalone NSH app in [`examples/`](https://github.c
 ## Development & Verification
 
 ```sh
-cargo test --all-features
-cargo clippy --all-features --all-targets -- -D warnings
-cargo check --no-default-features --features live-activity
-cargo check --target wasm32-unknown-unknown --all-features
+# The three sets: the supplementary components, with LiveActivity, and LiveActivity alone
+for features in "" live-activity liveactivity-only; do
+  cargo test --features "$features"
+  cargo clippy --all-targets --features "$features" -- -D warnings
+  cargo check --target wasm32-unknown-unknown --features "$features"
+done
 
 # Build standalone WebAssembly demos + docs website
 cd website

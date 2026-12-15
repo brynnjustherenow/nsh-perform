@@ -9,31 +9,43 @@
 
 ## 核心能力
 
-- **`LiveActivity` / 灵动岛组件集**（`feature = "live-activity"`）：基于 `activitykit` / `liveactivity`，用声明式 NSH 组件与 Tailwind 类名编排 iOS 灵动岛、锁屏、StandBy、Apple Watch / CarPlay 与 Android 实时通知。通过 `startLiveActivity({ activityKey, render: () => ... })` 脱离页面挂载并保持 NSH 响应式更新，直接复用 `nsh_core::tailwind` 自动生成浅/深自适应色，WASM 与桌面端内置交互模拟器（`<LiveActivityPreview />`）。
+- **`LiveActivity` / 灵动岛组件集**（`feature = "live-activity"`，或只用 `"liveactivity-only"`）：基于 `activitykit` / `liveactivity`，用声明式 NSH 组件与 Tailwind 类名编排 iOS 灵动岛、锁屏、StandBy、Apple Watch / CarPlay 与 Android 实时通知。通过 `startLiveActivity({ activityKey, render: () => ... })` 脱离页面挂载并保持 NSH 响应式更新，直接复用 `nsh_core::tailwind` 自动生成浅/深自适应色，WASM 与桌面端内置交互模拟器（`<LiveActivityPreview />`）。
 
-## 补充组件（基于 `nsh-base`，默认全开，可按 Cargo feature 裁剪）
+## 补充组件（基于 `nsh-base`）
 
-- **`Spinner`** / **`SpinnerOverlay`**（`spinner`）：矢量 `Canvas` + 原生 UI 线程旋转加载指示器，以及包裹任意内容区块的区域加载遮罩。
-- **`UndoToast`** / **`UndoToaster`**（`undo-toast`）：Telegram 风格同心全圆角胶囊（左侧环形倒计时 + 整秒读数、右侧纯文字强调色撤销），保证 `onUndo` / `onCommit` 严格互斥且至多执行一次。
-- **`GroupCard`** / **`GroupCardRow`**（`group-card`）：iOS / macOS 风格分组列表容器，自动插入行间 1pt 分隔线（无需手传 `isLast`），配套标准交互/单选行组件。
+- **`Spinner`** / **`SpinnerOverlay`**：矢量 `Canvas` + 原生 UI 线程旋转加载指示器，以及包裹任意内容区块的区域加载遮罩。
+- **`UndoToast`** / **`UndoToaster`**：Telegram 风格同心全圆角胶囊（左侧环形倒计时 + 整秒读数、右侧纯文字强调色撤销），保证 `onUndo` / `onCommit` 严格互斥且至多执行一次。
+- **`GroupCard`** / **`GroupCardRow`**：iOS / macOS 风格分组列表容器，自动插入行间 1pt 分隔线（无需手传 `isLast`），配套标准交互/单选行组件。
 
 ## Installation
+
+Web 会按需引入。原生应用通过 Cargo feature 选择内容：
+
+- 默认 feature：获取补充组件。
+- `live-activity`：获取补充组件和 LiveActivity（灵动岛和 Live Updates）。
+- `liveactivity-only`：只获取 LiveActivity 相关能力。
 
 ### TSX / mixed NSH app
 
 ```sh
-# 启用核心 LiveActivity 与默认组件
+# 补充组件 + LiveActivity
 nsh add github:brynnjustherenow/nsh-perform --features live-activity
 
-# 或按需指定 Cargo features
-nsh add github:brynnjustherenow/nsh-perform --features spinner,undo-toast
+# 只要补充组件
+nsh add github:brynnjustherenow/nsh-perform
+
+# 只要 LiveActivity
+nsh add github:brynnjustherenow/nsh-perform --features liveactivity-only
 ```
 
 ### Pure Rust NSH app
 
 ```toml
 [dependencies]
-nsh-perform = { git = "https://github.com/brynnjustherenow/nsh-perform", features = ["live-activity"] }
+# 三选一：
+nsh-perform = { git = "https://github.com/brynnjustherenow/nsh-perform" }                                              # 补充组件
+nsh-perform = { git = "https://github.com/brynnjustherenow/nsh-perform", features = ["live-activity"] }     # 补充组件 + LiveActivity
+nsh-perform = { git = "https://github.com/brynnjustherenow/nsh-perform", features = ["liveactivity-only"] }  # 仅 LiveActivity
 ```
 
 ## Quick Start
@@ -156,10 +168,12 @@ Each capability has its own standalone NSH app in [`examples/`](https://github.c
 ## Development & Verification
 
 ```sh
-cargo test --all-features
-cargo clippy --all-features --all-targets -- -D warnings
-cargo check --no-default-features --features live-activity
-cargo check --target wasm32-unknown-unknown --all-features
+# 三种集合：补充组件、补充组件 + LiveActivity、仅 LiveActivity
+for features in "" live-activity liveactivity-only; do
+  cargo test --features "$features"
+  cargo clippy --all-targets --features "$features" -- -D warnings
+  cargo check --target wasm32-unknown-unknown --features "$features"
+done
 
 # Build standalone WebAssembly demos + docs website
 cd website

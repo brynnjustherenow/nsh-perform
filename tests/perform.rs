@@ -1,4 +1,8 @@
-#![cfg(all(feature = "spinner", feature = "undo-toast", feature = "group-card"))]
+//! The supplementary components, with and without LiveActivity: the tests
+//! need `Spinner`, `UndoToast` and `GroupCard`, which `liveactivity-only`
+//! leaves out (`live-activity-only.rs` has that set).
+
+#![cfg(not(feature = "liveactivity-only"))]
 
 use std::time::{Duration, SystemTime};
 
