@@ -1,6 +1,6 @@
 ---
 title: 安装与配置
-description: 在 TSX 或纯 Rust 的 Native Shell 应用中通过 GitHub 引入 nsh-perform，启用 LiveActivity 与补充组件。
+description: 从 crates.io 在 TSX 或纯 Rust 的 Native Shell 应用中引入 nsh-perform，启用 LiveActivity 与补充组件。
 group: start
 order: 1
 ---
@@ -13,13 +13,13 @@ order: 1
 
 ```sh
 # 补充组件 + LiveActivity（灵动岛 / 锁屏实时活动）
-nsh add github:brynnjustherenow/nsh-perform --features live-activity
+nsh add nsh-perform --features live-activity
 
 # 只要 UI 补充组件（Spinner / UndoToast / GroupCard）
-nsh add github:brynnjustherenow/nsh-perform
+nsh add nsh-perform
 
 # 只要 LiveActivity
-nsh add github:brynnjustherenow/nsh-perform --features liveactivity-only
+nsh add nsh-perform --features liveactivity-only
 ```
 
 ## 在纯 Rust 应用中安装
@@ -27,9 +27,9 @@ nsh add github:brynnjustherenow/nsh-perform --features liveactivity-only
 ```toml
 [dependencies]
 # 三选一：
-nsh-perform = { git = "https://github.com/brynnjustherenow/nsh-perform" }                                              # 补充组件
-nsh-perform = { git = "https://github.com/brynnjustherenow/nsh-perform", features = ["live-activity"] }     # 补充组件 + LiveActivity
-nsh-perform = { git = "https://github.com/brynnjustherenow/nsh-perform", features = ["liveactivity-only"] }  # 仅 LiveActivity
+nsh-perform = "0.2"                                                  # 补充组件
+nsh-perform = { version = "0.2", features = ["live-activity"] }      # 补充组件 + LiveActivity
+nsh-perform = { version = "0.2", features = ["liveactivity-only"] }  # 仅 LiveActivity
 ```
 
 ## Cargo Features

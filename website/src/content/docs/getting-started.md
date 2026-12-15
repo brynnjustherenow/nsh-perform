@@ -1,6 +1,6 @@
 ---
 title: Installation & Configuration
-description: Add nsh-perform from GitHub in a TSX or pure Rust Native Shell app and enable LiveActivity and the supplementary components.
+description: Add nsh-perform from crates.io in a TSX or pure Rust Native Shell app and enable LiveActivity and the supplementary components.
 group: start
 order: 1
 ---
@@ -13,13 +13,13 @@ Source repository: [github.com/brynnjustherenow/nsh-perform](https://github.com/
 
 ```sh
 # The supplementary components and LiveActivity (Dynamic Island / Lock Screen Live Activities)
-nsh add github:brynnjustherenow/nsh-perform --features live-activity
+nsh add nsh-perform --features live-activity
 
 # The UI supplementary components alone (Spinner / UndoToast / GroupCard)
-nsh add github:brynnjustherenow/nsh-perform
+nsh add nsh-perform
 
 # LiveActivity alone
-nsh add github:brynnjustherenow/nsh-perform --features liveactivity-only
+nsh add nsh-perform --features liveactivity-only
 ```
 
 ## Install in a Pure Rust App
@@ -27,9 +27,9 @@ nsh add github:brynnjustherenow/nsh-perform --features liveactivity-only
 ```toml
 [dependencies]
 # Pick one:
-nsh-perform = { git = "https://github.com/brynnjustherenow/nsh-perform" }                                              # supplementary components
-nsh-perform = { git = "https://github.com/brynnjustherenow/nsh-perform", features = ["live-activity"] }     # + LiveActivity
-nsh-perform = { git = "https://github.com/brynnjustherenow/nsh-perform", features = ["liveactivity-only"] }  # LiveActivity only
+nsh-perform = "0.2"                                                  # supplementary components
+nsh-perform = { version = "0.2", features = ["live-activity"] }      # + LiveActivity
+nsh-perform = { version = "0.2", features = ["liveactivity-only"] }  # LiveActivity only
 ```
 
 ## Cargo Features

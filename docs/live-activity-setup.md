@@ -11,7 +11,7 @@ interactive `SimulatorBackend` on Web (`wasm32`) and Desktop previews.
 ### TSX / Mixed NSH app
 
 ```sh
-nsh add github:brynnjustherenow/nsh-perform --features live-activity
+nsh add nsh-perform --features live-activity
 ```
 
 Or in `nsh.json`:
@@ -19,10 +19,7 @@ Or in `nsh.json`:
 ```json
 {
   "dependencies": {
-    "nsh-perform": {
-      "github": "brynnjustherenow/nsh-perform",
-      "features": ["live-activity"]
-    }
+    "nsh-perform": { "version": "^0.2", "features": ["live-activity"] }
   }
 }
 ```
@@ -31,7 +28,7 @@ Or in `nsh.json`:
 
 ```toml
 [dependencies]
-nsh-perform = { git = "https://github.com/brynnjustherenow/nsh-perform", features = ["live-activity"] }
+nsh-perform = { version = "0.2", features = ["live-activity"] }
 ```
 
 Use `liveactivity-only` instead of `live-activity` to get LiveActivity without the

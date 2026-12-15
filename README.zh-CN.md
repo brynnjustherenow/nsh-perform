@@ -29,13 +29,13 @@ Web 会按需引入。原生应用通过 Cargo feature 选择内容：
 
 ```sh
 # 补充组件 + LiveActivity
-nsh add github:brynnjustherenow/nsh-perform --features live-activity
+nsh add nsh-perform --features live-activity
 
 # 只要补充组件
-nsh add github:brynnjustherenow/nsh-perform
+nsh add nsh-perform
 
 # 只要 LiveActivity
-nsh add github:brynnjustherenow/nsh-perform --features liveactivity-only
+nsh add nsh-perform --features liveactivity-only
 ```
 
 ### Pure Rust NSH app
@@ -43,9 +43,9 @@ nsh add github:brynnjustherenow/nsh-perform --features liveactivity-only
 ```toml
 [dependencies]
 # 三选一：
-nsh-perform = { git = "https://github.com/brynnjustherenow/nsh-perform" }                                              # 补充组件
-nsh-perform = { git = "https://github.com/brynnjustherenow/nsh-perform", features = ["live-activity"] }     # 补充组件 + LiveActivity
-nsh-perform = { git = "https://github.com/brynnjustherenow/nsh-perform", features = ["liveactivity-only"] }  # 仅 LiveActivity
+nsh-perform = "0.2"                                                  # 补充组件
+nsh-perform = { version = "0.2", features = ["live-activity"] }      # 补充组件 + LiveActivity
+nsh-perform = { version = "0.2", features = ["liveactivity-only"] }  # 仅 LiveActivity
 ```
 
 ## Quick Start

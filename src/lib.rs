@@ -1,6 +1,6 @@
 //! Personal-project supplement to [`nsh-base`](https://github.com/longbridge/nsh)
 //! for [Native Shell](https://nsh.dev) apps, usable from both Rust and TSX
-//! (`nsh add github:brynnjustherenow/nsh-perform`):
+//! (`nsh add nsh-perform`):
 //!
 //! The crate without a feature, and with `live-activity`, has the
 //! supplementary components:

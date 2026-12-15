@@ -29,13 +29,13 @@ On the web, an app bundles only the components it imports. A native app gets wha
 
 ```sh
 # The supplementary components and LiveActivity
-nsh add github:brynnjustherenow/nsh-perform --features live-activity
+nsh add nsh-perform --features live-activity
 
 # The supplementary components alone
-nsh add github:brynnjustherenow/nsh-perform
+nsh add nsh-perform
 
 # LiveActivity alone
-nsh add github:brynnjustherenow/nsh-perform --features liveactivity-only
+nsh add nsh-perform --features liveactivity-only
 ```
 
 ### Pure Rust NSH app
@@ -43,9 +43,9 @@ nsh add github:brynnjustherenow/nsh-perform --features liveactivity-only
 ```toml
 [dependencies]
 # Pick one:
-nsh-perform = { git = "https://github.com/brynnjustherenow/nsh-perform" }                                              # supplementary components
-nsh-perform = { git = "https://github.com/brynnjustherenow/nsh-perform", features = ["live-activity"] }     # + LiveActivity
-nsh-perform = { git = "https://github.com/brynnjustherenow/nsh-perform", features = ["liveactivity-only"] }  # LiveActivity only
+nsh-perform = "0.2"                                                  # supplementary components
+nsh-perform = { version = "0.2", features = ["live-activity"] }      # + LiveActivity
+nsh-perform = { version = "0.2", features = ["liveactivity-only"] }  # LiveActivity only
 ```
 
 ## Quick Start
