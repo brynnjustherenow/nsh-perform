@@ -7,8 +7,8 @@ description = "Personal-project supplement to nsh-base: Spinner, SpinnerOverlay,
 repository = "https://github.com/brynnjustherenow/nsh-perform"
 homepage = "https://brynnjustherenow.github.io/nsh-perform/"
 readme = "README.md"
-keywords = ["nsh", "nshm", "ui", "spinner", "toast"]
-categories = ["gui"]
+keywords = ["nsh", "nshm", "dynamic-island", "live-activities", "live-updates"]
+categories = ["gui", "os", "os::android-apis"]
 include = ["/Cargo.toml", "/LICENSE-APACHE", "/LICENSE-MIT", "/README.md", "/src/**"]
 
 [workspace]
