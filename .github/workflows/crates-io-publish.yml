@@ -1,0 +1,88 @@
+name: Publish to crates.io
+
+# A release is a tag named after the version in Cargo.toml. nsh reads an
+# nshm's versions from its Git tags, and crates.io takes them from Cargo.toml,
+# so the two have to agree. To release:
+#
+#     # the version in Cargo.toml
+#     cargo metadata --no-deps --format-version 1 | jq -r '.packages[0].version'
+#     git tag -a 0.2.2 -m 'nsh-perform 0.2.2' && git push origin 0.2.2
+#
+# The token is a crates.io API token with the `publish-update` scope, stored as
+# the `CARGO_REGISTRY_TOKEN` repository secret.
+
+on:
+  push:
+    tags: ['[0-9]*']
+
+# One publish at a time, and a tag pushed behind another still gets its turn.
+concurrency:
+  group: crates-io-publish
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: dtolnay/rust-toolchain@stable
+
+      - name: Check the tag is the version in Cargo.toml
+        run: |
+          manifest=$(cargo metadata --no-deps --format-version 1)
+          crate=$(jq -r '.packages[0].name' <<< "$manifest")
+          version=$(jq -r '.packages[0].version' <<< "$manifest")
+          echo "crate=$crate" >> "$GITHUB_ENV"
+          echo "version=$version" >> "$GITHUB_ENV"
+          if [ "$GITHUB_REF_NAME" != "$version" ]; then
+            echo "::error::tag $GITHUB_REF_NAME is not the version $version in Cargo.toml"
+            exit 1
+          fi
+          echo "tag $GITHUB_REF_NAME is the version in Cargo.toml."
+
+      - name: Check the version is newer than what crates.io has
+        run: |
+          # crates.io answers 404 for a crate it does not have yet.
+          published=$(curl -sS -A 'nsh-perform publish workflow (https://github.com/brynnjustherenow/nsh-perform)' \
+            "https://crates.io/api/v1/crates/$crate" | jq -r '.crate.max_version // empty')
+          if [ -z "$published" ]; then
+            echo "$crate is not on crates.io yet."
+            exit 0
+          fi
+
+          # Compares with the `semver` crate, the one Cargo sorts versions by.
+          dir="$RUNNER_TEMP/newer"
+          cargo new --quiet --vcs none "$dir"
+          cargo add --quiet --manifest-path "$dir/Cargo.toml" semver@1
+          cat > "$dir/src/main.rs" <<'EOF'
+          use std::cmp::Ordering;
+
+          fn main() {
+              let mut args = std::env::args().skip(1);
+              let new = args.next().expect("the new version");
+              let old = args.next().expect("the version on crates.io");
+              let new = semver::Version::parse(&new).expect("the new version is not SemVer");
+              let old = semver::Version::parse(&old)
+                  .unwrap_or_else(|e| panic!("crates.io's version `{old}` is not SemVer: {e}"));
+              // By SemVer precedence: build metadata (`+…`) does not make a version newer.
+              if new.cmp_precedence(&old) != Ordering::Greater {
+                  eprintln!("{new} is not newer than {old}, the newest on crates.io.");
+                  std::process::exit(1);
+              }
+              println!("{new} is newer than {old}, the newest on crates.io.");
+          }
+          EOF
+          cargo run --quiet --manifest-path "$dir/Cargo.toml" -- "$version" "$published"
+
+      - name: Publish
+        env:
+          CARGO_REGISTRY_TOKEN: ${{ secrets.CARGO_REGISTRY_TOKEN }}
+        run: cargo publish
